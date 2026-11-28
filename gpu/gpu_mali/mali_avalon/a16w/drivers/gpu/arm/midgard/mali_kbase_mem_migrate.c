@@ -752,6 +752,7 @@ void kbase_mem_migrate_set_address_space_ops(struct kbase_device *kbdev, struct 
 void kbase_mem_migrate_init(struct kbase_device *kbdev)
 {
 	struct kbase_mem_migrate *mem_migrate = &kbdev->mem_migrate;
+	bool enable_migration;
 
 	/* Page migration support compiled in, either explicitly or
 	 * by default, so the default behaviour is to follow the choice
@@ -760,14 +761,28 @@ void kbase_mem_migrate_init(struct kbase_device *kbdev)
 	 * passed in at all (it will override the default negative value).
 	 */
 	if (kbase_page_migration_enabled < 0) {
-		if (kbase_is_large_pages_enabled())
-			static_branch_inc(&page_migration_static_key);
+		enable_migration = kbase_is_large_pages_enabled();
 	} else {
 		dev_info(kbdev->dev, "Page migration support explicitly %s at insmod.",
 			 kbase_page_migration_enabled ? "enabled" : "disabled");
-		if (kbase_page_migration_enabled)
-			static_branch_inc(&page_migration_static_key);
+		enable_migration = kbase_page_migration_enabled;
 	}
+
+	/*
+	 * Since 6.18 only offline and zsmalloc pages can carry movable ops,
+	 * so the driver's SetPageMovableOps() calls would set a page flag
+	 * that the migration core does not associate with this driver.
+	 */
+#if (KERNEL_VERSION(6, 18, 0) <= LINUX_VERSION_CODE)
+	if (enable_migration) {
+		dev_warn(kbdev->dev,
+			 "Page migration is unsupported; disabled\n");
+		enable_migration = false;
+	}
+#endif
+
+	if (enable_migration)
+		static_branch_inc(&page_migration_static_key);
 
 	spin_lock_init(&mem_migrate->free_pages_lock);
 	INIT_LIST_HEAD(&mem_migrate->free_pages_list);
