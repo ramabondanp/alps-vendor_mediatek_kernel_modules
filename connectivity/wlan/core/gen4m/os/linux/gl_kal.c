@@ -7241,12 +7241,7 @@ u_int8_t kalAlarmTimerIsRunning(struct alarm *prTimer)
  * @brief  Handler the kernel timeout event.
  */
 /*----------------------------------------------------------------------------*/
-#if (KERNEL_VERSION(6, 13, 0) > CFG80211_VERSION_CODE)
-enum alarmtimer_restart kalAlarmTimerTimeout(
-		struct alarm *prAlarmTimer, ktime_t now)
-#else
 void kalAlarmTimerTimeout(struct alarm *prAlarmTimer, ktime_t now)
-#endif
 {
 	struct GLUE_INFO *prGlueInfo;
 	struct TIMER *prTimer;
@@ -7282,10 +7277,6 @@ void kalAlarmTimerTimeout(struct alarm *prAlarmTimer, ktime_t now)
 		KAL_WAKE_LOCK(prAdapter, prTxWakeLock);
 #endif
 	wake_up_interruptible(&prGlueInfo->waitq);
-
-#if (KERNEL_VERSION(6, 13, 0) > CFG80211_VERSION_CODE)
-	return;
-#endif
 }
 
 /*----------------------------------------------------------------------------*/
