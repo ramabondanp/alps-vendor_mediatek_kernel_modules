@@ -10,7 +10,6 @@
 #include "x6871_cam_cal.h"
 
 #define X6871_OTP_HEADER_OFFSET	0x001
-#define X6871_OTP_HEADER_ID	0x010b00ff
 #define X6871_AWB_SIZE		6
 #define X6871_PDAF_FIRST_SIZE	0x1f0
 #define X6871_PDAF_SECOND_SIZE	0x3ec
@@ -217,9 +216,13 @@ static bool x6871_read_header(struct i2c_client *client, const struct x6871_otp_
 {
 	u8 id[4];
 
+	/*
+	 * Stock layout_check() only verifies the EEPROM is readable on the
+	 * expected I2C address and does not match the template 0x010b00ff ID
+	 * (production X6871 S5KHM6SX units store 0x00000000 at 0x0001).
+	 */
 	return client->addr == layout->i2c_addr &&
-	       x6871_read(client, X6871_OTP_HEADER_OFFSET, id, sizeof(id)) &&
-	       get_unaligned_le32(id) == X6871_OTP_HEADER_ID;
+	       x6871_read(client, X6871_OTP_HEADER_OFFSET, id, sizeof(id));
 }
 
 unsigned int x6871_cam_cal_read(struct EEPROM_DRV_FD_DATA *pdata,
