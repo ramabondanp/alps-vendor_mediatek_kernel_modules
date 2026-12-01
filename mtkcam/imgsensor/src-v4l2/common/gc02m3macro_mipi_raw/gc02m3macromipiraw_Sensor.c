@@ -390,7 +390,7 @@ static struct subdrv_static_ctx static_ctx = {
 	//.eeprom_info = eeprom_info,
 	//.eeprom_num = ARRAY_SIZE(eeprom_info),
 	.resolution = {1600, 1200},
-	.mirror = IMAGE_NORMAL,
+	.mirror = IMAGE_HV_MIRROR,
 
 	.mclk = 24,
 	.isp_driving_current = ISP_DRIVING_6MA,
