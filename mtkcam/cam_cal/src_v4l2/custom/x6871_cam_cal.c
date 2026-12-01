@@ -24,6 +24,8 @@ struct x6871_otp_layout {
 	unsigned int af;
 	unsigned int lsc;
 	unsigned int pdaf;
+	unsigned int ois;
+	unsigned int ois_size;
 };
 
 /* Offsets from the X6871 stock camera_eeprom_v4l2 layout and read paths. */
@@ -37,6 +39,8 @@ static const struct x6871_otp_layout x6871_layouts[] = {
 		.af = 0x0c91,
 		.lsc = 0x0ca1,
 		.pdaf = 0x13ef,
+		.ois = 0x3716,
+		.ois_size = 4,
 	}, {
 		.node = "camera_eeprom1",
 		.sensor_id = GC32E1_SENSOR_ID,
@@ -260,6 +264,42 @@ unsigned int x6871_cam_cal_read(struct EEPROM_DRV_FD_DATA *pdata,
 	mutex_unlock(&pdata->pdrv->eeprom_mutex);
 	data->DataVer = CAM_CAL_SINGLE_EEPROM_DATA;
 	return ok ? CAM_CAL_ERR_NO_ERR : CamCalReturnErr[data->Command];
+}
+
+unsigned int x6871_cam_cal_read_ois(struct EEPROM_DRV_FD_DATA *pdata,
+				    struct x6871_cam_cal_ois_data *ois)
+{
+	const struct x6871_otp_layout *layout;
+	struct i2c_client *client = pdata->pdrv->pi2c_client;
+	bool ok;
+
+	static_assert(sizeof(*ois) == 0x30);
+	static_assert(offsetof(struct x6871_cam_cal_ois_data, sensor_id) == 0x20);
+	static_assert(offsetof(struct x6871_cam_cal_ois_data, size) == 0x28);
+	static_assert(offsetof(struct x6871_cam_cal_ois_data, data) == 0x2c);
+	static_assert(X6871_CAM_CAL_OIS_READ == 0xc0306911U);
+
+	if (ois->command > X6871_CAM_CAL_OIS_MAX_CMD)
+		return CAM_CAL_ERR_NO_CMD;
+
+	layout = x6871_find_layout(pdata, ois->sensor_id);
+	if (!layout || !layout->ois || !layout->ois_size ||
+	    layout->ois_size > sizeof(ois->data))
+		return CAM_CAL_ERR_NO_DEVICE;
+
+	mutex_lock(&pdata->pdrv->eeprom_mutex);
+	if (!x6871_read_header(client, layout)) {
+		mutex_unlock(&pdata->pdrv->eeprom_mutex);
+		return CAM_CAL_ERR_NO_DEVICE;
+	}
+	ois->data_ver = CAM_CAL_SINGLE_EEPROM_DATA;
+	ok = x6871_read(client, layout->ois, ois->data, layout->ois_size);
+	mutex_unlock(&pdata->pdrv->eeprom_mutex);
+	if (!ok)
+		return CAM_CAL_ERR_NO_DEVICE;
+
+	ois->size = layout->ois_size;
+	return CAM_CAL_ERR_NO_ERR;
 }
 
 unsigned int x6871_cam_cal_need_power(struct EEPROM_DRV_FD_DATA *pdata,
