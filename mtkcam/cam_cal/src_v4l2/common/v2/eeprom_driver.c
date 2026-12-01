@@ -264,18 +264,13 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		       pdata->sensor_info.sensor_id);
 		break;
 	case CAM_CALIOC_G_GKI_QUERY:
+	case X6871_CAM_CAL_QUERY:
 		if (get_if_use_legacy(pdata)) {
 			must_log("use_legacy\n");
 			kfree(pBuff);
 			return -EPERM;
 		}
 		/* debug_log("QUERY\n"); */
-		break;
-	case X6871_CAM_CAL_QUERY:
-		if (!x6871_cam_cal_matches(pdata, pdata->sensor_info.sensor_id)) {
-			kfree(pBuff);
-			return -EPERM;
-		}
 		break;
 	case X6871_CAM_CAL_READ:
 	case CAM_CALIOC_G_GKI_READ:
