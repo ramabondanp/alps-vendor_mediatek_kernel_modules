@@ -8378,16 +8378,15 @@ static u8 sf_init_data_hm6_2[748] = {
 };
 
 #define addr_data_pair_preview       addr_data_pair_pre_hm6
-#define addr_data_pair_preview_fmc   addr_data_pair_fmc_cap_hm6
 #define addr_data_pair_capture       addr_data_pair_cap_hm6
+#define addr_data_pair_capture_fmc   addr_data_pair_fmc_cap_hm6
 #define addr_data_pair_normal_video  addr_data_pair_video_hm6
 #define addr_data_pair_hs_video      addr_data_pair_hs_hm6
 #define addr_data_pair_slim_video    addr_data_pair_slim_hm6
 #define addr_data_pair_custom1       addr_data_pair_cus1_hm6
 #define addr_data_pair_custom2       addr_data_pair_cus2_hm6
 #define addr_data_pair_custom3       addr_data_pair_cus3_hm6
-#define addr_data_pair_custom4       addr_data_pair_pre_hm6
+#define addr_data_pair_custom4       addr_data_pair_cap_hm6
 #define addr_data_pair_custom5       addr_data_pair_cap_hm6
-#define addr_data_pair_custom5_fmc   addr_data_pair_fmc_cus6_hm6
 #define addr_data_pair_custom6       addr_data_pair_pre_hm6
-#define addr_data_pair_custom7       addr_data_pair_pre_hm6
+#define addr_data_pair_custom6_fmc   addr_data_pair_fmc_cus6_hm6
