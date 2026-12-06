@@ -54,21 +54,25 @@ static struct subdrv_feature_control feature_control_list[] = {
 	{SENSOR_FEATURE_SET_MULTI_SHUTTER_FRAME_TIME,s5khm6sx_set_multi_shutter_frame_length}
 };
 
-static int m_r_gain = 0, m_b_gain = 0, awb_flag = 0;
-static int s5khm6sx_feedback_awbgain(struct subdrv_ctx *ctx,u32 r_gain, u32 b_gain)
+static int m_r_gain = 0x200, m_b_gain = 0x200, awb_flag = 0;
+static int s5khm6sx_feedback_awbgain(struct subdrv_ctx *ctx, u32 r_gain, u32 b_gain)
 {
 	u32 r_gain_int = 0x0;
 	u32 b_gain_int = 0x0;
+
+	if (!r_gain || !b_gain)
+		return 0;
 
 	r_gain_int = r_gain * 2;
 	b_gain_int = b_gain * 2;
 
 	LOG_INF("set_awbgain: r_gain = 0x%x b_gain = 0x%x sensor mode = %d\n", r_gain_int, b_gain_int, ctx->current_scenario_id);
-	if(ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM3 || ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM5){
+	if (ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM3 ||
+	    ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM6) {
 		awb_flag = 1;
 		subdrv_i2c_wr_u16(ctx, 0x0D82, r_gain_int);
 		subdrv_i2c_wr_u16(ctx, 0x0D86, b_gain_int);
-	}else{
+	} else {
 		awb_flag = 0;
 	}
 
@@ -96,7 +100,9 @@ static int s5khm6sx_streaming_control_on(struct subdrv_ctx *ctx, u8 *para, u32 *
 		set_shutter(ctx, *feature_data);
 	}
 	streaming_control(ctx, TRUE);
-	if((ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM3 ||  ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM5) && awb_flag == 0){
+	if ((ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM3 ||
+	     ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM6) &&
+	    awb_flag == 0 && m_r_gain && m_b_gain) {
 		s5khm6sx_feedback_awbgain(ctx, m_r_gain, m_b_gain);
 		awb_flag = 0;
 		DRV_LOG_MUST(ctx, "s5khm6sx_streaming_control feedback_awbgain \n");
@@ -374,15 +380,6 @@ static struct mtk_mbus_frame_desc_entry frame_desc_cus4[] = {
 			.user_data_desc = VC_STAGGER_NE,
 		},
 	},
-	{
-		.bus.csi2 = {
-			.channel = 1,
-			.data_type = 0x2b,
-			.hsize = 0x07D0,
-			.vsize = 0x05DC,
-			.user_data_desc = VC_PDAF_STATS,
-		 },
-	},
 };
 static struct mtk_mbus_frame_desc_entry frame_desc_cus5[] = {
 	{
@@ -391,16 +388,8 @@ static struct mtk_mbus_frame_desc_entry frame_desc_cus5[] = {
 			.data_type = 0x2b,
 			.hsize = 4000,
 			.vsize = 3000,
+			.user_data_desc = VC_STAGGER_NE,
 		},
-	},
-	{
-		.bus.csi2 = {
-			.channel = 1,
-			.data_type = 0x2b,
-			.hsize = 0x0538,
-			.vsize = 0x03E8,
-			.user_data_desc = VC_PDAF_STATS,
-		 },
 	},
 };
 static struct mtk_mbus_frame_desc_entry frame_desc_cus6[] = {
@@ -413,36 +402,15 @@ static struct mtk_mbus_frame_desc_entry frame_desc_cus6[] = {
 			.user_data_desc = VC_STAGGER_NE,
 		},
 	},
-//	{
-//		 .bus.csi2 = {
-//			 .channel = 1,
-//			 .data_type = 0x2b,
-//			 .hsize = 0x01F8,
-//			 .vsize = 0x0BF0,
-//			 .user_data_desc = VC_PDAF_STATS,
-//		 },
-//	},
-};
-
-static struct mtk_mbus_frame_desc_entry frame_desc_cus7[] = {
 	{
 		.bus.csi2 = {
-			.channel = 0,
+			.channel = 1,
 			.data_type = 0x2b,
-			.hsize = 4000,
-			.vsize = 3000,
-			.user_data_desc = VC_STAGGER_NE,
+			.hsize = 0x0538,
+			.vsize = 0x03E8,
+			.user_data_desc = VC_PDAF_STATS,
 		},
 	},
-//	{
-//		 .bus.csi2 = {
-//			 .channel = 1,
-//			 .data_type = 0x2b,
-//			 .hsize = 0x01F8,
-//			 .vsize = 0x0BF0,
-//			 .user_data_desc = VC_PDAF_STATS,
-//		 },
-//	},
 };
 
 #define WINSIZE_INFO_PRE  {12000, 9000,    0,    0, 12000, 9000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Preview
@@ -454,18 +422,17 @@ static struct mtk_mbus_frame_desc_entry frame_desc_cus7[] = {
 #define WINSIZE_INFO_CUS2 {12000, 9000,  240, 1260, 11520, 6480,  3840, 2160,    0,     0, 3840, 2160,     0,    0,  3840, 2160} // Custom2
 #define WINSIZE_INFO_CUS3 {12000, 9000,    0,    0, 12000, 9000, 12000, 9000,    0,     0, 12000, 9000,    0,    0, 12000, 9000} // custom3
 #define WINSIZE_INFO_CUS4 {12000, 9000,    0,    0, 12000, 9000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Custom4
-#define WINSIZE_INFO_CUS5 {12000, 9000, 4000, 3000,  4000, 3000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // custom5
-#define WINSIZE_INFO_CUS6 {12000, 9000,    0,    0, 12000, 9000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Custom6
-#define WINSIZE_INFO_CUS7 {12000, 9000,    0,    0, 12000, 9000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Custom7
+#define WINSIZE_INFO_CUS5 {12000, 9000,    0,    0, 12000, 9000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Custom5
+#define WINSIZE_INFO_CUS6 {12000, 9000, 4000, 3000,  4000, 3000,  4000, 3000,    0,     0, 4000, 3000,     0,    0,  4000, 3000} // Custom6
 static struct subdrv_mode_struct mode_struct[] = {
 	{//preview
 		.frame_desc = frame_desc_prev,
 		.num_entries = ARRAY_SIZE(frame_desc_prev),
 		.mode_setting_table = addr_data_pair_preview,
 		.mode_setting_len = ARRAY_SIZE(addr_data_pair_preview),
-		.seamless_switch_group = 1,
-		.seamless_switch_mode_setting_table = addr_data_pair_preview_fmc,
-		.seamless_switch_mode_setting_len = ARRAY_SIZE(addr_data_pair_preview_fmc),
+		.seamless_switch_group = PARAM_UNDEFINED,
+		.seamless_switch_mode_setting_table = PARAM_UNDEFINED,
+		.seamless_switch_mode_setting_len = PARAM_UNDEFINED,
 		.hdr_mode = HDR_NONE,
 		.raw_cnt = 1,
 		.exp_cnt = 1,
@@ -508,9 +475,9 @@ static struct subdrv_mode_struct mode_struct[] = {
 		.num_entries = ARRAY_SIZE(frame_desc_cap),
 		.mode_setting_table = addr_data_pair_capture,
 		.mode_setting_len = ARRAY_SIZE(addr_data_pair_capture),
-		.seamless_switch_group = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_table = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_len = PARAM_UNDEFINED,
+		.seamless_switch_group = 1,
+		.seamless_switch_mode_setting_table = addr_data_pair_capture_fmc,
+		.seamless_switch_mode_setting_len = ARRAY_SIZE(addr_data_pair_capture_fmc),
 		.hdr_mode = HDR_NONE,
 		.raw_cnt = 1,
 		.exp_cnt = 1,
@@ -860,9 +827,52 @@ static struct subdrv_mode_struct mode_struct[] = {
 		.num_entries = ARRAY_SIZE(frame_desc_cus5),
 		.mode_setting_table = addr_data_pair_custom5,
 		.mode_setting_len = ARRAY_SIZE(addr_data_pair_custom5),
+		.seamless_switch_group = PARAM_UNDEFINED,
+		.seamless_switch_mode_setting_table = PARAM_UNDEFINED,
+		.seamless_switch_mode_setting_len = PARAM_UNDEFINED,
+		.hdr_mode = HDR_NONE,
+		.raw_cnt = 1,
+		.exp_cnt = 1,
+		.pclk = 1640000000,
+		.linelength = 11232,
+		.framelength = 4864,
+		.max_framerate = 300,
+		.mipi_pixel_rate = 953600000,
+		.readout_length = 0,
+		.read_margin = 0,
+		.imgsensor_winsize_info = {
+			.full_w = 12000,
+			.full_h = 9000,
+			.x0_offset = 0,
+			.y0_offset = 0,
+			.w0_size = 12000,
+			.h0_size = 9000,
+			.scale_w = 4000,
+			.scale_h = 3000,
+			.x1_offset = 0,
+			.y1_offset = 0,
+			.w1_size = 4000,
+			.h1_size = 3000,
+			.x2_tg_offset = 0,
+			.y2_tg_offset = 0,
+			.w2_tg_size = 4000,
+			.h2_tg_size = 3000,
+		},
+		.pdaf_cap = FALSE,
+		.imgsensor_pd_info = &imgsensor_pd_info_binning,
+		.ae_binning_ratio = 1280,
+		.fine_integ_line = 0,
+		.delay_frame = 2,
+		.csi_param = {0},
+	},
+	{//custom6
+		.frame_desc = frame_desc_cus6,
+		.num_entries = ARRAY_SIZE(frame_desc_cus6),
+		.mode_setting_table = addr_data_pair_custom6,
+		.mode_setting_len = ARRAY_SIZE(addr_data_pair_custom6),
 		.seamless_switch_group = 1,
-		.seamless_switch_mode_setting_table = addr_data_pair_custom5_fmc,
-		.seamless_switch_mode_setting_len = ARRAY_SIZE(addr_data_pair_custom5_fmc),
+		.seamless_switch_mode_setting_table = addr_data_pair_custom6_fmc,
+		.seamless_switch_mode_setting_len = ARRAY_SIZE(addr_data_pair_custom6_fmc),
 		.raw_cnt = 1,
 		.exp_cnt = 1,
 		.hdr_mode = HDR_NONE,
@@ -899,92 +909,6 @@ static struct subdrv_mode_struct mode_struct[] = {
 		.csi_param = {0},
 		.multi_exposure_ana_gain_range[IMGSENSOR_EXPOSURE_LE].max = BASEGAIN * 16,
 		.ana_gain_max = BASEGAIN * 16,
-	},
-	{//custom6
-		.frame_desc = frame_desc_cus6,
-		.num_entries = ARRAY_SIZE(frame_desc_cus6),
-		.mode_setting_table = addr_data_pair_custom6,
-		.mode_setting_len = ARRAY_SIZE(addr_data_pair_custom6),
-		.seamless_switch_group = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_table = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_len = PARAM_UNDEFINED,
-		.hdr_mode = HDR_NONE,
-		.raw_cnt = 1,
-		.exp_cnt = 1,
-		.pclk = 1640000000,
-		.linelength = 11232,
-		.framelength = 4864,
-		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
-		.readout_length = 0,
-		.read_margin = 0,
-		.imgsensor_winsize_info = {
-			.full_w = 12000,
-			.full_h = 9000,
-			.x0_offset = 0,
-			.y0_offset = 0,
-			.w0_size = 12000,
-			.h0_size = 9000,
-			.scale_w = 4000,
-			.scale_h = 3000,
-			.x1_offset = 0,
-			.y1_offset = 0,
-			.w1_size = 4000,
-			.h1_size = 3000,
-			.x2_tg_offset = 0,
-			.y2_tg_offset = 0,
-			.w2_tg_size = 4000,
-			.h2_tg_size = 3000,
-		},
-		.pdaf_cap = TRUE,
-		.imgsensor_pd_info = &imgsensor_pd_info_binning,
-		.ae_binning_ratio = 1280,
-		.fine_integ_line = 0,
-		.delay_frame = 2,
-		.csi_param = {0},
-	},
-		{//custom7
-		.frame_desc = frame_desc_cus7,
-		.num_entries = ARRAY_SIZE(frame_desc_cus7),
-		.mode_setting_table = addr_data_pair_custom7,
-		.mode_setting_len = ARRAY_SIZE(addr_data_pair_custom7),
-		.seamless_switch_group = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_table = PARAM_UNDEFINED,
-		.seamless_switch_mode_setting_len = PARAM_UNDEFINED,
-		.hdr_mode = HDR_NONE,
-		.raw_cnt = 1,
-		.exp_cnt = 1,
-		.pclk = 1640000000,
-		.linelength = 11232,
-		.framelength = 4864,
-		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
-		.readout_length = 0,
-		.read_margin = 0,
-		.imgsensor_winsize_info = {
-			.full_w = 12000,
-			.full_h = 9000,
-			.x0_offset = 0,
-			.y0_offset = 0,
-			.w0_size = 12000,
-			.h0_size = 9000,
-			.scale_w = 4000,
-			.scale_h = 3000,
-			.x1_offset = 0,
-			.y1_offset = 0,
-			.w1_size = 4000,
-			.h1_size = 3000,
-			.x2_tg_offset = 0,
-			.y2_tg_offset = 0,
-			.w2_tg_size = 4000,
-			.h2_tg_size = 3000,
-		},
-		.pdaf_cap = TRUE,
-		.imgsensor_pd_info = &imgsensor_pd_info_binning,
-		.ae_binning_ratio = 1280,
-		.fine_integ_line = 0,
-		.delay_frame = 2,
-		.csi_param = {0},
 	},
 };
 
@@ -1090,13 +1014,18 @@ static int tran_get_imgsensor_id(struct subdrv_ctx *ctx, u32 *sensor_id)
 	return ERROR_NONE;
 }
 
+static int s5khm6sx_control(struct subdrv_ctx *ctx,
+			    enum SENSOR_SCENARIO_ID_ENUM scenario_id,
+			    MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
+			    MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data);
+
 static struct subdrv_ops ops = {
 	.get_id = tran_get_imgsensor_id,
 	.init_ctx = init_ctx,
 	.open = open,
 	.get_info = common_get_info,
 	.get_resolution = common_get_resolution,
-	.control = common_control,
+	.control = s5khm6sx_control,
 	.feature_control = common_feature_control,
 	.close = common_close,
 	.get_frame_desc = common_get_frame_desc,
@@ -1364,10 +1293,11 @@ static int s5khm6sx_set_gain(struct subdrv_ctx *ctx, u8 *para, u32 *len)
 		case SENSOR_SCENARIO_ID_CUSTOM1:
 		case SENSOR_SCENARIO_ID_CUSTOM2:
 		case SENSOR_SCENARIO_ID_CUSTOM4:
+		case SENSOR_SCENARIO_ID_CUSTOM5:
 			set_gain_64Xgain(ctx, *((u32 *) para));
 		break;
 		case SENSOR_SCENARIO_ID_CUSTOM3:
-		case SENSOR_SCENARIO_ID_CUSTOM5:
+		case SENSOR_SCENARIO_ID_CUSTOM6:
 			set_gain_16Xgain(ctx, *((u32 *) para));
 		break;
 		default:
@@ -1387,6 +1317,84 @@ static int init_ctx(struct subdrv_ctx *ctx,	struct i2c_client *i2c_client, u8 i2
 	return 0;
 }
 
+static void s5khm6sx_apply_rev_tables(u8 rev)
+{
+	if (rev == 1) {
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_PREVIEW].mode_setting_table =
+			addr_data_pair_pre_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_CAPTURE].mode_setting_table =
+			addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_CAPTURE].seamless_switch_mode_setting_table =
+			addr_data_pair_fmc_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_VIDEO].mode_setting_table =
+			addr_data_pair_video_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_HIGHSPEED_VIDEO].mode_setting_table =
+			addr_data_pair_hs_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_SLIM_VIDEO].mode_setting_table =
+			addr_data_pair_slim_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM1].mode_setting_table =
+			addr_data_pair_cus1_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM2].mode_setting_table =
+			addr_data_pair_cus2_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM3].mode_setting_table =
+			addr_data_pair_cus3_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM4].mode_setting_table =
+			addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM5].mode_setting_table =
+			addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM6].mode_setting_table =
+			addr_data_pair_pre_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM6].seamless_switch_mode_setting_table =
+			addr_data_pair_fmc_cus6_hm6;
+	} else {
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_PREVIEW].mode_setting_table =
+			sf_addr_data_pair_pre_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_CAPTURE].mode_setting_table =
+			sf_addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_CAPTURE].seamless_switch_mode_setting_table =
+			sf_addr_data_pair_fmc_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_NORMAL_VIDEO].mode_setting_table =
+			sf_addr_data_pair_video_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_HIGHSPEED_VIDEO].mode_setting_table =
+			sf_addr_data_pair_hs_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_SLIM_VIDEO].mode_setting_table =
+			sf_addr_data_pair_slim_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM1].mode_setting_table =
+			sf_addr_data_pair_cus1_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM2].mode_setting_table =
+			sf_addr_data_pair_cus2_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM3].mode_setting_table =
+			sf_addr_data_pair_cus3_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM4].mode_setting_table =
+			sf_addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM5].mode_setting_table =
+			sf_addr_data_pair_cap_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM6].mode_setting_table =
+			sf_addr_data_pair_pre_hm6;
+		mode_struct[SENSOR_SCENARIO_ID_CUSTOM6].seamless_switch_mode_setting_table =
+			sf_addr_data_pair_fmc_cus6_hm6;
+	}
+}
+
+static int s5khm6sx_control(struct subdrv_ctx *ctx,
+			    enum SENSOR_SCENARIO_ID_ENUM scenario_id,
+			    MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
+			    MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
+{
+	int ret;
+
+	ret = common_control(ctx, scenario_id, image_window, sensor_config_data);
+	if (ret == ERROR_NONE &&
+	    scenario_id == SENSOR_SCENARIO_ID_NORMAL_CAPTURE &&
+	    ctx->s_ctx.mode[scenario_id].seamless_switch_mode_setting_table) {
+		i2c_table_write(ctx,
+			ctx->s_ctx.mode[scenario_id].seamless_switch_mode_setting_table,
+			ctx->s_ctx.mode[scenario_id].seamless_switch_mode_setting_len);
+	}
+
+	return ret;
+}
+
 static int s5khm6sx_sensor_init(struct subdrv_ctx *ctx)
 {
 	u8 rev = 0;
@@ -1394,6 +1402,7 @@ static int s5khm6sx_sensor_init(struct subdrv_ctx *ctx)
 	DRV_LOG(ctx, "E\n");
 	subdrv_i2c_wr_u16(ctx, 0xFCFC, 0x4000);
 	rev = subdrv_i2c_rd_u8(ctx, 0x0016);
+	s5khm6sx_apply_rev_tables(rev);
 	subdrv_i2c_wr_u16(ctx, 0xFCFC, 0x4000);
 	subdrv_i2c_wr_u16(ctx, 0x0000, 0x01C0);
 	subdrv_i2c_wr_u16(ctx, 0x0000, 0x1AD6);
