@@ -1,6 +1,8 @@
 load("//build/bazel_mgk_rules:mgk_ddk_ko.bzl", "define_mgk_ddk_ko")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
 load("@mgk_info//:kernel_version.bzl", "kernel_version",)
+load("@mgk_info//:dict.bzl", "TARGET_DEVICE")
+load(":sensor_profiles.bzl", "imgsensor_candidates", "checked_imgsensor_entries")
 
 package(
     default_visibility = [
@@ -20,10 +22,11 @@ filegroup(
 
 ## ddk ko
 
-# driver list to included
-config_cust_kernel_imgsensor = "s5khm6sx_mipi_raw gc32e1_mipi_raw gc02m3_mipi_raw gc02m3macro_mipi_raw s5khp9sp_mipi_raw s5k4h7sub_mipi_raw s5k4h7_mipi_raw imx06a_mipi_raw imx06c_mipi_raw imx858_mipi_raw imx858dual_mipi_raw imx989_mipi_raw imx989lite_mipi_raw imx758_mipi_raw imx758lite_mipi_raw imx598_mipi_raw imx598lite_mipi_raw imx866rgb_mipi_raw s5kjd1_mipi_raw imx686_mipi_raw imx519_mipi_raw s5k2t7sp_mipi_raw s5k2p7_mipi_raw ov8856_mipi_raw imx386_mipi_raw imx398_mipi_raw s5k2l7_mipi_raw imx586_mipi_raw imx576_mipi_raw imx481_mipi_raw s5khp3sp_mipi_raw s5k3m5sx_mipi_raw ov48b_mipi_raw ov50d_mipi_raw ov50ddual_mipi_raw ov64b_mipi_raw imx766_mipi_raw s5k3p9sp_mipi_raw imx766dual_mipi_raw imx766o_mipi_raw imx709o_mipi_raw imx766dualo_mipi_raw s5k3m5sxo_mipi_raw imx499_mipi_raw imx709_mipi_raw imx866_mipi_raw imx800_mipi_raw s5kgd2_mipi_raw imx6632x_mipi_raw hi847_mipi_raw imx966_mipiw_raw fake_mipi_raw"
+# Imported donor candidates are optional: not every tree contains all sources.
+optional_imgsensor_drivers = "s5khp9sp_mipi_raw s5k4h7sub_mipi_raw s5k4h7_mipi_raw imx06a_mipi_raw imx06c_mipi_raw imx858_mipi_raw imx858dual_mipi_raw imx989_mipi_raw imx989lite_mipi_raw imx758_mipi_raw imx758lite_mipi_raw imx598_mipi_raw imx598lite_mipi_raw imx866rgb_mipi_raw s5kjd1_mipi_raw imx686_mipi_raw imx519_mipi_raw s5k2t7sp_mipi_raw s5k2p7_mipi_raw ov8856_mipi_raw imx386_mipi_raw imx398_mipi_raw s5k2l7_mipi_raw imx586_mipi_raw imx576_mipi_raw imx481_mipi_raw s5khp3sp_mipi_raw s5k3m5sx_mipi_raw ov48b_mipi_raw ov50d_mipi_raw ov50ddual_mipi_raw ov64b_mipi_raw imx766_mipi_raw s5k3p9sp_mipi_raw imx766dual_mipi_raw imx766o_mipi_raw imx709o_mipi_raw imx766dualo_mipi_raw s5k3m5sxo_mipi_raw imx499_mipi_raw imx709_mipi_raw imx866_mipi_raw imx800_mipi_raw s5kgd2_mipi_raw imx6632x_mipi_raw hi847_mipi_raw imx966_mipiw_raw fake_mipi_raw"
 
-config_subdrvs = config_cust_kernel_imgsensor.split(" ")
+sensor_device = TARGET_DEVICE if TARGET_DEVICE else "x6871"
+config_subdrvs = imgsensor_candidates(sensor_device, optional_imgsensor_drivers.split(" "))
 
 # common
 common_subdrvs = glob([
@@ -59,14 +62,13 @@ subdrvs_c = [
 ] + [
     "camera_project/k6985v1_64_alpha/{}/*.c".format(p) if glob(["camera_project/k6985v1_64_alpha/{}/**".format(p)]) else "" for p in intersect_proj2_drvs
 ]
-subdrvs_def_split = [
-    "E({})".format(subdrv) for subdrv in intersect_comm_drvs
-] + [
-    "E({})".format(subdrv) for subdrv in intersect_proj1_drvs
-] + [
-    "E({})".format(subdrv) for subdrv in intersect_proj2_drvs
-]
-subdrvs_def_str = ",".join(subdrvs_def_split)
+sensor_srcs = glob(subdrvs_c)
+registered_sensors = checked_imgsensor_entries(
+    sensor_device,
+    intersect_comm_drvs + intersect_proj1_drvs + intersect_proj2_drvs,
+    sensor_srcs,
+)
+subdrvs_def_str = ",".join(["E({})".format(name) for name in registered_sensors])
 
 print("imgsensor_v4l2 drvs c = {}".format(subdrvs_c))
 print("imgsensor_v4l2 drvs def = {}".format(subdrvs_def_str))
@@ -79,7 +81,7 @@ define_mgk_ddk_ko(
         "virt-sensor/*.c",
         "frame-sync/*.c",
         "frame-sync/custom/*.c",
-    ]) + glob(subdrvs_c),  # Build all subdrivers contains Makefile
+    ]) + sensor_srcs,
     ko_deps = [
         "//vendor/mediatek/kernel_modules/mtkcam/imgsensor/src-v4l2/imgsensor-glue:imgsensor-glue",
         "//vendor/mediatek/kernel_modules/mtkcam/cam_cal/src_v4l2:mtk_cam_cal",
