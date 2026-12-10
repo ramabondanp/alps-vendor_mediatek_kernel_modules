@@ -4,6 +4,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/kconfig.h>
 #include "cam_cal_list.h"
 #include "eeprom_i2c_common_driver.h"
 #include "eeprom_i2c_custom_driver.h"
@@ -37,9 +38,11 @@ struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	{IMX350_SENSOR_ID, 0xA0, Common_read_region},
 	{IMX386_MONO_SENSOR_ID, 0xA0, Common_read_region},
 	{IMX499_SENSOR_ID, 0xA0, Common_read_region},
-	/* Infinix X6871 */
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
+	/* X6871 EEPROM wiring: do not override another board's DT address. */
 	{GC32E1_SENSOR_ID, 0xA2, Common_read_region, MAX_EEPROM_SIZE_16K},
 	{S5KHM6SX_SENSOR_ID, 0xA0, Common_read_region, MAX_EEPROM_SIZE_16K},
+#endif
 	/*  ADD before this line */
 	{0, 0, 0}       /*end of list */
 };
