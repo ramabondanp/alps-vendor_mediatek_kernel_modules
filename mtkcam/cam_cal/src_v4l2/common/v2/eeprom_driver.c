@@ -34,7 +34,9 @@
 #define OF_EEPROM_NAMES_MAXCNT 20
 
 #include "cam_cal_config.h"
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 #include "x6871_cam_cal.h"
+#endif
 
 extern struct STRUCT_CAM_CAL_CONFIG_STRUCT *cam_cal_config_list[];
 extern unsigned short cam_cal_number;
@@ -264,7 +266,9 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		       pdata->sensor_info.sensor_id);
 		break;
 	case CAM_CALIOC_G_GKI_QUERY:
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 	case X6871_CAM_CAL_QUERY:
+#endif
 		if (get_if_use_legacy(pdata)) {
 			must_log("use_legacy\n");
 			kfree(pBuff);
@@ -272,12 +276,16 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		}
 		/* debug_log("QUERY\n"); */
 		break;
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 	case X6871_CAM_CAL_READ:
+#endif
 	case CAM_CALIOC_G_GKI_READ:
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 		if (a_cmd == X6871_CAM_CAL_READ || x6871_cam_cal_matches(pdata,
 			    ((struct STRUCT_CAM_CAL_DATA_STRUCT *)pBuff)->sensorID))
 			ret = x6871_cam_cal_read(pdata, pBuff);
 		else
+#endif
 			ret = get_cal_data(pdata, pBuff);
 		if (ret == CAM_CAL_ERR_NO_ERR) {
 			if (copy_to_user((u8 __user *) a_param, (u8 *) pBuff, _IOC_SIZE(a_cmd))) {
@@ -287,6 +295,7 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		}
 		kfree(pBuff);
 		return ret;
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 	case X6871_CAM_CAL_OIS_READ:
 		ret = x6871_cam_cal_read_ois(pdata, pBuff);
 		if (ret == CAM_CAL_ERR_NO_ERR) {
@@ -298,11 +307,14 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		}
 		kfree(pBuff);
 		return ret;
+#endif
 	case CAM_CALIOC_G_GKI_NEED_POWER_ON:
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
 		if (x6871_cam_cal_matches(pdata,
 			    ((struct STRUCT_CAM_CAL_NEED_POWER_ON *)pBuff)->sensorID))
 			ret = x6871_cam_cal_need_power(pdata, pBuff);
 		else
+#endif
 			ret = get_is_need_power_on(pdata, pBuff);
 		if (ret == CAM_CAL_ERR_NO_ERR) {
 			if (copy_to_user((u8 __user *) a_param, (u8 *) pBuff, _IOC_SIZE(a_cmd))) {

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
+#include <linux/kconfig.h>
+
+#if IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)
+
 #include <linux/i2c.h>
 #include <linux/of.h>
 #include <linux/unaligned.h>
@@ -319,3 +323,5 @@ unsigned int x6871_cam_cal_need_power(struct EEPROM_DRV_FD_DATA *pdata,
 	data->needPowerOn = !x6871_command_error(layout, data->Command);
 	return CAM_CAL_ERR_NO_ERR;
 }
+
+#endif /* IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871) */
