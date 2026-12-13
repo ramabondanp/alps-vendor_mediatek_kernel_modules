@@ -713,6 +713,7 @@ static void conninfra_dev_deinit(void)
 module_init(conninfra_dev_init);
 module_exit(conninfra_dev_deinit);
 
+MODULE_IMPORT_NS("IIO_CONSUMER");
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Willy.Yu @ CTD/SE5/CS5");
 
