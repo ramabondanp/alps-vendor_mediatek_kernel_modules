@@ -1956,7 +1956,8 @@ int32_t btmtk_tx_thread(void * arg)
 
 	BTMTK_INFO("%s start running...", __func__);
 	do {
-		strncpy(state_tag, (psm->state == PSM_ST_SLEEP ? "[ST_SLEEP]" : "[ST_NORMAL]"), 15);
+		strscpy(state_tag, psm->state == PSM_ST_SLEEP ? "[ST_SLEEP]" : "[ST_NORMAL]",
+		 sizeof(state_tag));
 		BTMTK_DBG("%s -- wait_event_interruptible", state_tag);
 		wait_event_interruptible(cif_dev->tx_waitq, bt_tx_wait_for_msg(bdev));
 		BTMTK_DBG("%s -- wakeup", state_tag);

@@ -533,7 +533,7 @@ int BT_init(void)
 	init_waitqueue_head(&inq);
 
 	/* Initialize wake lock for I/O operation */
-	strncpy(bt_wakelock.name, "bt_drv_io", 9);
+	strscpy(bt_wakelock.name, "bt_drv_io", sizeof(bt_wakelock.name));
 	bt_wakelock.name[9] = 0;
 	bt_wake_lock_init(&bt_wakelock);
 

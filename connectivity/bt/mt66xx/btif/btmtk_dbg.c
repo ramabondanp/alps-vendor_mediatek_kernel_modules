@@ -916,7 +916,7 @@ void bthost_debug_save(uint32_t id, uint32_t value, char* desc)
 		// save to the new column
 		if (bthost_info_table[i].id == 0){
 			bthost_info_table[i].id = id;
-			strncpy(bthost_info_table[i].desc, desc, BTHOST_DESC_LEN - 1);
+			strscpy_pad(bthost_info_table[i].desc, desc, BTHOST_DESC_LEN);
 			bthost_info_table[i].value = value;
 			return;
 		}
