@@ -960,8 +960,8 @@ int cfm_sku_fem_info_populate(struct device_node *np,
 	}
 
 	/* Populate name */
-	strncpy(fem_info->name, np->name,
-		sizeof(fem_info->name) - 1);
+	strscpy_pad(fem_info->name, np->name,
+		sizeof(fem_info->name));
 
 	fem_info->name[sizeof(fem_info->name) - 1] = 0;
 

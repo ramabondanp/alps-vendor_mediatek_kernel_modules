@@ -155,8 +155,8 @@ int cfm_epaelna_feminfo_populate(struct device_node **parts_np,
 			(result.part[i].pid << fem_id_shift[i][FEMID_PID]);
 
 		/* Part name */
-		strncpy(result.part_name[i], np->name,
-			sizeof(result.part_name[i]) - 1);
+		strscpy_pad(result.part_name[i], np->name,
+			sizeof(result.part_name[i]));
 		result.part_name[i][sizeof(result.part_name[i]) - 1] = 0;
 	}
 

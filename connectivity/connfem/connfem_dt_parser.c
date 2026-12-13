@@ -1547,8 +1547,8 @@ static int cfm_dt_epaelna_flags_parse(
 
 	memset(&flags, 0, sizeof(flags));
 
-	strncpy(flags.node_name, hw_name,
-		sizeof(flags.node_name) - 1);
+	strscpy_pad(flags.node_name, hw_name,
+		sizeof(flags.node_name));
 
 	flags.node_name[sizeof(flags.node_name) - 1] = 0;
 
