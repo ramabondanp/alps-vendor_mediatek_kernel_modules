@@ -7311,7 +7311,7 @@ void kalAlarmTimerStart(struct alarm *prTimer, uint32_t delayMs)
 		return;
 	}
 
-	alarm_start(prTimer, kTargetTime);
+	alarm_start_timer(prTimer, kTargetTime, false);
 
 	DBGLOG(INIT, TRACE,
 		"alarmtimer %p %lldms started\n", prTimer, delayMs);
