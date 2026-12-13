@@ -87,15 +87,14 @@ static int is_platform_name_valid(const char * buf)
 	return -1;
 }
 
-static void get_cpu_type_name(const char *compatible, char *cpu_type)
+static void get_cpu_type_name(const char *compatible, char *cpu_type, size_t size)
 {
 	int i;
 
 	for (i = 0; i < MET_KNOWN_CPU_TYPE_COUNT; i++) {
 		if (!strncmp(compatible, met_known_cpu_type[i].full_name,
 					strlen(met_known_cpu_type[i].full_name)))
-			strncpy(cpu_type, met_known_cpu_type[i].abbr_name,
-					strlen(met_known_cpu_type[i].abbr_name) + 1);
+			strscpy(cpu_type, met_known_cpu_type[i].abbr_name, size);
 	}
 }
 
@@ -112,7 +111,7 @@ static void met_set_cpu_topology(int core_id, int cluster_core_num)
 		if (node) {
 			cptb = of_get_property(node, "compatible", NULL);
 			if (cptb) {
-				get_cpu_type_name(cptb, cpu_type);
+				get_cpu_type_name(cptb, cpu_type, sizeof(cpu_type));
 				if (prev_cptb == NULL)
 					/* first write:  write core_type & core_number */
 					buf_len += SNPRINTF(met_cpu_topology + buf_len,
@@ -247,7 +246,8 @@ static int __init met_drv_init(void)
 			memset(buf, 0x0, 7);
 			buf[0] = 'm';
 			buf[1] = 't';
-			strncpy(&buf[2], &platform_name[found+2], 4);
+			memcpy_and_pad(&buf[2], 4, &platform_name[found+2],
+				       strnlen(&platform_name[found+2], 4), 0);
 			buf[6] = '\0';
 			met_set_platform(buf, 1);
 			PR_BOOTMSG("Get platform info from dts, platform_name=%s\n", buf);

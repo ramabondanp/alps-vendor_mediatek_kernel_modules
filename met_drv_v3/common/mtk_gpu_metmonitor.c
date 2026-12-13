@@ -702,7 +702,8 @@ static int gpu_pmu_print_header(char *buf, int len)
 		}
 		else{
 			if( (strlen(pmu_str) - output_pmu_str_len) > PAGE_SIZE ){
-				strncpy(output_buf, pmu_str+output_pmu_str_len, (PAGE_SIZE/4) -1);
+				memcpy_and_pad(output_buf, (PAGE_SIZE/4) -1, pmu_str+output_pmu_str_len,
+					       strnlen(pmu_str+output_pmu_str_len, (PAGE_SIZE/4) -1), 0);
 				output_buf[(PAGE_SIZE/4) - 1] = '\0';
 				len = SNPRINTF(buf, PAGE_SIZE, "%s", output_buf);
 				output_pmu_str_len += len;

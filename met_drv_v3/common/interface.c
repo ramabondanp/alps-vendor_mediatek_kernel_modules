@@ -1191,7 +1191,7 @@ EXPORT_SYMBOL(met_deregister);
 
 int met_set_platform(const char *plf_name, int flag)
 {
-	strncpy(met_platform, plf_name, sizeof(met_platform) - 1);
+	strscpy_pad(met_platform, plf_name, sizeof(met_platform));
 #if 0
 	int ret;
 
@@ -1201,7 +1201,7 @@ int met_set_platform(const char *plf_name, int flag)
 			pr_debug("can not create device file: plf\n");
 			return ret;
 		}
-		strncpy(met_platform, plf_name, sizeof(met_platform) - 1);
+		strscpy_pad(met_platform, plf_name, sizeof(met_platform));
 	} else
 		device_remove_file(met_device.this_device, &dev_attr_plf);
 
@@ -1292,7 +1292,7 @@ void met_get_config_list(void)
 
 int met_set_topology(const char *topology_name, int flag)
 {
-	strncpy(met_topology, topology_name, sizeof(met_topology) - 1);
+	strscpy_pad(met_topology, topology_name, sizeof(met_topology));
 #if 0
 	int ret;
 
@@ -1302,7 +1302,7 @@ int met_set_topology(const char *topology_name, int flag)
 			pr_debug("can not create device file: topology\n");
 			return ret;
 		}
-		strncpy(met_topology, topology_name, sizeof(met_topology) - 1);
+		strscpy_pad(met_topology, topology_name, sizeof(met_topology));
 	} else {
 		device_remove_file(met_device.this_device, &dev_attr_core_topology);
 	}

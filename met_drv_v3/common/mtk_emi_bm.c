@@ -4661,7 +4661,8 @@ int emi_print_header_basic(char *buf, int len)
 
 	if( (strlen(header_str) - output_str_len) > PAGE_SIZE ){
 
-		strncpy(output_buf, header_str+output_str_len, (PAGE_SIZE/4) -1);
+		memcpy_and_pad(output_buf, (PAGE_SIZE/4) -1, header_str+output_str_len,
+			       strnlen(header_str+output_str_len, (PAGE_SIZE/4) -1), 0);
 		output_buf[(PAGE_SIZE/4) - 1] = '\0';
 
 		len = snprintf(buf, PAGE_SIZE, "%s", output_buf);

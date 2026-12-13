@@ -52,7 +52,7 @@ extern struct met_strbuf_t __percpu *p_met_strbuf;
 		preempt_disable(); \
 		if (in_nmi()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_nmi; \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_irq; \
 		else if (in_softirq()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_sirq; \
@@ -75,7 +75,7 @@ extern struct met_strbuf_t __percpu *p_met_strbuf;
 		preempt_disable(); \
 		if (in_nmi()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_nmi; \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_irq; \
 		else if (in_softirq()) \
 			pmet_strbuf = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_sirq; \
@@ -99,7 +99,7 @@ extern struct met_strbuf_t __percpu *p_met_strbuf;
 		preempt_disable(); \
 		if (in_nmi()) \
 			*pSOB = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_nmi; \
-		else if (in_irq()) \
+		else if (in_hardirq()) \
 			*pSOB = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_irq; \
 		else if (in_softirq()) \
 			*pSOB = per_cpu_ptr(p_met_strbuf, smp_processor_id())->met_strbuf_sirq; \
@@ -112,7 +112,7 @@ extern struct met_strbuf_t __percpu *p_met_strbuf;
 
 #define MET_TRACE_PUTBUF(SOB, EOB) \
 	({ \
-		__trace_puts(_THIS_IP_, (SOB), (uintptr_t)((EOB)-(SOB))); \
+		__trace_puts(_THIS_IP_, (SOB)); \
 		my_preempt_enable(); \
 	})
 

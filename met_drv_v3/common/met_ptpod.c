@@ -66,7 +66,8 @@ static int parsing_use_regulator(const char *buf,
 		goto out;
 	}
 
-	strncpy(reg_buf, buf, n);
+	memcpy_and_pad(reg_buf, n, buf,
+		       strnlen(buf, n), 0);
 	reg_buf[n-1] = '\0';
 
 	ch = reg_buf;
@@ -199,7 +200,8 @@ static ssize_t cpu_rg_dts_store(struct kobject *kobj,
 		return -EINVAL;
 	}
 
-	strncpy(cpu_rg_node, buf, n);
+	memcpy_and_pad(cpu_rg_node, n, buf,
+		       strnlen(buf, n), 0);
 	cpu_rg_node[n-1] = '\0';
 
 	return n;
@@ -235,7 +237,8 @@ static ssize_t gpu_rg_dts_store(struct kobject *kobj,
 		return -EINVAL;
 	}
 
-	strncpy(gpu_rg_node, buf, n);
+	memcpy_and_pad(gpu_rg_node, n, buf,
+		       strnlen(buf, n), 0);
 	gpu_rg_node[n-1] = '\0';
 
 	return n;

@@ -60,7 +60,8 @@ struct met_str_array * met_util_str_split(const char *input_str, int delim){
 		return NULL;
 	}
 
-	strncpy(str_array_obj->target_str, input_str, str_length);
+	memcpy_and_pad(str_array_obj->target_str, str_length, input_str,
+		       strnlen(input_str, str_length), 0);
 	*(str_array_obj->target_str + str_length)='\0';
 
 	//pr_info("[met_util_str_split]str_array_obj->target_str=%s\n", str_array_obj->target_str);

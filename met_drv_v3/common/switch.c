@@ -348,7 +348,8 @@ static int met_switch_get_switch_mode_arg(const char *input_str, const char *del
 		return -1;
 	}
 
-	strncpy(switch_mode_arg, input_str, switch_mode_arg_length);
+	memcpy_and_pad(switch_mode_arg, switch_mode_arg_length, input_str,
+		       strnlen(input_str, switch_mode_arg_length), 0);
 	*(switch_mode_arg+switch_mode_arg_length) ='\0';
 	pr_info("[met_switch_get_switch_mode_arg]switch_mode_arg=%s\n", switch_mode_arg);
 
