@@ -155,7 +155,7 @@ static void mtk_rpmsg_destroy_ept(struct rpmsg_endpoint *ept)
 	mutex_unlock(&mtk_subdev->endpoints_lock);
 }
 
-static int mtk_rpmsg_send(struct rpmsg_endpoint *ept, void *data, int len)
+static int mtk_rpmsg_send(struct rpmsg_endpoint *ept, const void *data, int len)
 {
 	struct mtk_ccd_rpmsg_endpoint *mept = to_mtk_rpmsg_endpoint(ept);
 	struct mtk_rpmsg_rproc_subdev *mtk_subdev = mept->mtk_subdev;
@@ -163,7 +163,7 @@ static int mtk_rpmsg_send(struct rpmsg_endpoint *ept, void *data, int len)
 	return mtk_subdev->ops->ccd_send(mtk_subdev, mept, data, len, 0);
 }
 
-static int mtk_rpmsg_trysend(struct rpmsg_endpoint *ept, void *data, int len)
+static int mtk_rpmsg_trysend(struct rpmsg_endpoint *ept, const void *data, int len)
 {
 	struct mtk_ccd_rpmsg_endpoint *mept = to_mtk_rpmsg_endpoint(ept);
 	struct mtk_rpmsg_rproc_subdev *mtk_subdev = mept->mtk_subdev;
@@ -291,7 +291,8 @@ mtk_rpmsg_create_rpmsgdev(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
 	rpdev->ops = &mtk_rpmsg_device_ops;
 
 	/* for rpmsg_find_device */
-	strncpy(rpdev->id.name, info->name, RPMSG_NAME_SIZE);
+	memcpy_and_pad(rpdev->id.name, RPMSG_NAME_SIZE, info->name,
+		       strnlen(info->name, RPMSG_NAME_SIZE), 0);
 
 	/* If ccd hw ready, register rpmsg_device/rpmsg_driver here */
 

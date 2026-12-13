@@ -67,7 +67,7 @@ struct mtk_rpmsg_rproc_subdev {
 struct mtk_ccd_rpmsg_ops {
 	int (*ccd_send)(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
 			struct mtk_ccd_rpmsg_endpoint *mept,
-			void *buf, unsigned int len, unsigned int wait);
+			const void *buf, unsigned int len, unsigned int wait);
 };
 
 /* For ccd */
@@ -82,7 +82,7 @@ void mtk_rpmsg_destroy_rproc_subdev(struct rproc_subdev *subdev);
 
 int rpmsg_ccd_ipi_send(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
 		       struct mtk_ccd_rpmsg_endpoint *mept,
-		       void *buf, unsigned int len, unsigned int wait);
+		       const void *buf, unsigned int len, unsigned int wait);
 
 int ccd_master_init(struct mtk_ccd *ccd);
 int ccd_master_destroy(struct mtk_ccd *ccd);

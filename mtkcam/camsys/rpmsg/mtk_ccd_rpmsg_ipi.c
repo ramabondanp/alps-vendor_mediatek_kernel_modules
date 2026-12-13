@@ -79,7 +79,7 @@ static void _return_ccd_params(struct mtk_ccd_params_pool *pool,
 
 int rpmsg_ccd_ipi_send(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
 		       struct mtk_ccd_rpmsg_endpoint *mept,
-		       void *buf, unsigned int len, unsigned int wait)
+		       const void *buf, unsigned int len, unsigned int wait)
 {
 	int ret = 0;
 	struct device *dev;
