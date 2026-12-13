@@ -273,8 +273,6 @@ static struct Tasklet_table DPE_tasklet[DPE_IRQ_TYPE_AMOUNT] = {
 static struct work_struct logWork;
 static void logPrint(struct work_struct *data);
 struct wakeup_source DPE_wake_lock;
-static DEFINE_MUTEX(gDpeMutex);
-static DEFINE_MUTEX(gDpeDequeMutex);
 static DEFINE_MUTEX(MutexDPERef);
 static DEFINE_MUTEX(gFDMutex);
 static DEFINE_MUTEX(gDVSMutex);

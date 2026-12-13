@@ -94,7 +94,8 @@ int get_str_first_int(const char *str, int *result)
 		return -EINVAL;
 	}
 
-	strncpy(num_str, num_start, num_length);
+	memcpy_and_pad(num_str, num_length, num_start,
+		       strnlen(num_start, num_length), 0);
 	num_str[num_length] = '\0';
 
 	// pr_info("[%s] num_str = %s\n", __func__, num_str);

@@ -434,8 +434,8 @@ static int s_cmd_sensor_parse_ebd(struct adaptor_ctx *ctx, void *arg)
 	ctx->latest_ebd.recv_ts = ktime_get_boottime_ns();
 	ctx->latest_ebd.req_no = recv_ebd->req_id;
 	memset(ctx->latest_ebd.req_fd_desc, 0, sizeof(ctx->latest_ebd.req_fd_desc));
-	strncpy(ctx->latest_ebd.req_fd_desc, recv_ebd->req_fd_desc,
-		sizeof(ctx->latest_ebd.req_fd_desc) - 1);
+	memcpy_and_pad(ctx->latest_ebd.req_fd_desc, sizeof(ctx->latest_ebd.req_fd_desc) - 1, recv_ebd->req_fd_desc,
+		       strnlen(recv_ebd->req_fd_desc, sizeof(ctx->latest_ebd.req_fd_desc) - 1), 0);
 	memcpy(&ctx->latest_ebd.record, &obj, sizeof(struct mtk_ebd_dump));
 	mutex_unlock(&ctx->ebd_lock);
 
