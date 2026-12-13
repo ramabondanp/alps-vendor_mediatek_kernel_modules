@@ -39,7 +39,7 @@
 #include <linux/sched.h>
 #include <uapi/linux/sched/types.h>
 #include <soc/mediatek/emi.h>
-#define MTK_EMI_DRAM_OFFSET (ARCH_PFN_OFFSET << PAGE_SHIFT)
+#define MTK_EMI_DRAM_OFFSET ((unsigned long)PHYS_OFFSET)
 #define RANK_POOL_LIMIT (SZ_256M >> PAGE_SHIFT)
 #define X_GUARD (SZ_16M >> PAGE_SHIFT)
 #define REFILL_TARGET (X_GUARD << 1)
