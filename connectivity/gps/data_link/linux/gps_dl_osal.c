@@ -11,7 +11,8 @@
 
 char *gps_dl_osal_strncpy(char *dst, const char *src, unsigned int len)
 {
-	return strncpy(dst, src, len);
+	memcpy_and_pad(dst, len, src, strnlen(src, len), 0);
+	return dst;
 }
 
 char *gps_dl_osal_strsep(char **str, const char *c)

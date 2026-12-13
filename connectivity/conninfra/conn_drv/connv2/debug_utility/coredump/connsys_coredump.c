@@ -848,7 +848,8 @@ check_task_id:
 	/* Store first several characters */
 	len = strlen(ctx->page_dump_buf);
 	len = (len >= CONNSYS_DUMP_INFO_SIZE) ? CONNSYS_DUMP_INFO_SIZE - 1 : len;
-	strncpy(ctx->info.dump_info, ctx->page_dump_buf, CONNSYS_DUMP_INFO_SIZE);
+	memcpy_and_pad(ctx->info.dump_info, CONNSYS_DUMP_INFO_SIZE, ctx->page_dump_buf,
+		       strnlen(ctx->page_dump_buf, CONNSYS_DUMP_INFO_SIZE), 0);
 	ctx->info.dump_info[len] = '\0';
 }
 

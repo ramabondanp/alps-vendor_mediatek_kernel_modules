@@ -439,7 +439,8 @@ check_task_str:
 			if (task_end != NULL) {
 				unsigned int task_len = ((task_end - pTemp) > CONNV3_TASK_NAME_SIZE - 1 ? CONNV3_TASK_NAME_SIZE - 1 : (task_end - pTemp));
 				char task_name[CONNV3_TASK_NAME_SIZE];
-				strncpy(task_name, pTemp, task_len);
+				memcpy_and_pad(task_name, task_len, pTemp,
+					       strnlen(pTemp, task_len), 0);
 				task_name[task_len] = '\0';
 
 				if (snprintf(ctx->issue_info.task_name, CONNV3_TASK_NAME_SIZE,
@@ -514,7 +515,8 @@ check_driver_assert:
 		}
 	}
 	if (reason != NULL) {
-		strncpy(ctx->issue_info.reason, reason, CONNV3_ASSERT_REASON_SIZE - 1);
+		memcpy_and_pad(ctx->issue_info.reason, CONNV3_ASSERT_REASON_SIZE - 1, reason,
+			       strnlen(reason, CONNV3_ASSERT_REASON_SIZE - 1), 0);
 	}
 	if (snprintf(ctx->issue_info.subsys_tag, CONNV3_SUBSYS_TAG_SIZE, "%s", connv3_dump_mng_get_subsys_tag(ctx->conn_type)) < 0) {
 		pr_notice("[%s] snprintf failed\n", __func__);

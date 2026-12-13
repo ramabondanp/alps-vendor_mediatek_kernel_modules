@@ -95,12 +95,13 @@ int osal_strncmp(const char *dst, const char *src, unsigned int len)
 
 char *osal_strcpy(char *dst, const char *src)
 {
-	return strncpy(dst, src, strlen(src)+1);
+	return memcpy(dst, src, strlen(src) + 1);
 }
 
 char *osal_strncpy(char *dst, const char *src, unsigned int len)
 {
-	return strncpy(dst, src, len);
+	memcpy_and_pad(dst, len, src, strnlen(src, len), 0);
+	return dst;
 }
 
 char *osal_strcat(char *dst, const char *src)

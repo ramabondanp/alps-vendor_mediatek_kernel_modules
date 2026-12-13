@@ -195,7 +195,8 @@ static int save_timestamp(struct save_emi *s_emi, struct genl_info *info)
 		CONNDUMP_ATTR_MSG);
 	if (attr) {
 		attr_msg = (char*)NLA_DATA(attr);
-		strncpy(timestamp, attr_msg, MAX_INFO_LEN);
+		memcpy_and_pad(timestamp, MAX_INFO_LEN, attr_msg,
+			       strnlen(attr_msg, MAX_INFO_LEN), 0);
 		pr_notice("[%s] timestamp=[%s]\n", __func__, timestamp);
 		if (s_emi->emi_size != 0)
 			conndump_netlink_write_save_emi_header(s_emi, "time",
@@ -276,7 +277,8 @@ static void conndump_netlink_dump_to_save_emi(struct save_emi *s_emi, char* tag,
 			s_emi->info_len, NULL);
 
 		memset(curr_tag, '\0', MAX_TAG_LEN);
-		strncpy(curr_tag, tag, MAX_TAG_LEN);
+		memcpy_and_pad(curr_tag, MAX_TAG_LEN, tag,
+			       strnlen(tag, MAX_TAG_LEN), 0);
 		s_emi->info_len = 0;
 	}
 
@@ -512,8 +514,8 @@ int conndump_netlink_send_to_native(int conn_type, char* tag, char* buf, unsigne
 				s_emi->w_pos = SAVE_EMI_HEADER_SIZE; // write content pos
 				s_emi->info_len = 0;
 				memset(s_emi->curr_tag, '\0', MAX_TAG_LEN);
-				strncpy(s_emi->curr_tag, CONNSYS_HEADER,
-					strlen(CONNSYS_HEADER));
+				memcpy_and_pad(s_emi->curr_tag, strlen(CONNSYS_HEADER), CONNSYS_HEADER,
+					       strnlen(CONNSYS_HEADER, strlen(CONNSYS_HEADER)), 0);
 				/* clean save emi */
 				memset_io(s_emi->vir_emi_base, 0x0, s_emi->emi_size);
 			}

@@ -1374,7 +1374,7 @@ static int connlog_set_alarm_timer(void)
 	ktime_t kt;
 
 	kt = ktime_set(gLogAlarm.alarm_sec, 0);
-	alarm_start_relative(&gLogAlarm.alarm_timer, kt);
+	alarm_start_timer(&gLogAlarm.alarm_timer, kt, true);
 
 	pr_info("[connsys_log_alarm] alarm timer enabled timeout=[%d]", gLogAlarm.alarm_sec);
 	return 0;
@@ -1408,7 +1408,7 @@ static void connlog_alarm_timer_handler(struct alarm *alarm, ktime_t now)
 
 	spin_lock_irqsave(&gLogAlarm.alarm_lock, gLogAlarm.flags);
 	kt = ktime_set(gLogAlarm.alarm_sec, 0);
-	alarm_start_relative(&gLogAlarm.alarm_timer, kt);
+	alarm_start_timer(&gLogAlarm.alarm_timer, kt, true);
 	spin_unlock_irqrestore(&gLogAlarm.alarm_lock, gLogAlarm.flags);
 }
 
