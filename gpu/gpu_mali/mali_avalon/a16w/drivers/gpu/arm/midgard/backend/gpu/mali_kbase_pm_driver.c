@@ -733,7 +733,7 @@ static void kbase_pm_control_gpu_clock(struct kbase_device *kbdev)
 
 	lockdep_assert_held(&kbdev->hwaccess_lock);
 
-	queue_work(system_wq, &backend->gpu_clock_control_work);
+	queue_work(system_percpu_wq, &backend->gpu_clock_control_work);
 }
 
 #if IS_ENABLED(CONFIG_MALI_MTK_POWER_TRANSITION_TIMEOUT_DEBUG)

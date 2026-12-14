@@ -2421,7 +2421,7 @@ void kbase_csf_firmware_trigger_reload(struct kbase_device *kbdev)
 	if (kbdev->csf.firmware_reload_needed) {
 		kbdev->csf.firmware_reload_needed = false;
 		/* MCU cold boot requested. */
-		queue_work(system_wq, &kbdev->csf.firmware_reload_work);
+		queue_work(system_percpu_wq, &kbdev->csf.firmware_reload_work);
 	} else {
 		/* MCU shall not boot while reset is in progress */
 		if (likely(!kbdev->pm.backend.in_reset))

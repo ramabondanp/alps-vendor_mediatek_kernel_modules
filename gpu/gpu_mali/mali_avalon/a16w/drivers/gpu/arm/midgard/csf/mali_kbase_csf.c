@@ -3987,7 +3987,7 @@ static void handle_glb_fatal_event(struct kbase_device *kbdev,
 		mtk_logbuffer_type_print(kbdev, MTK_LOGBUFFER_TYPE_CRITICAL | MTK_LOGBUFFER_TYPE_EXCEPTION,
 			"GLB_FATAL_INFO: 0x%llx\n", fatal_info);
 #endif /* CONFIG_MALI_MTK_LOG_BUFFER */
-		queue_work(system_wq, &kbdev->csf.glb_fatal_work);
+		queue_work(system_percpu_wq, &kbdev->csf.glb_fatal_work);
 	}
 }
 
