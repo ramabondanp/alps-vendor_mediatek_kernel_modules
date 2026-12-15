@@ -928,7 +928,7 @@ static bool drv_set_own(void)
 	}
 
 	/* get lock fail */
-	if (i == MAX_SET_OWN_COUNT) {
+	if (ret) {
 		WCN_DBG(FM_ERR | CHIP, "get own lock fail[%d]\n", ret);
 		return false;
 	}
@@ -2003,7 +2003,7 @@ static bool fm_smc_set_own(void)
 	}
 
 	/* get lock fail */
-	if (i == MAX_SET_OWN_COUNT) {
+	if (ret) {
 		WCN_DBG(FM_ERR | CHIP, "get own lock fail[%d]\n", ret);
 		return false;
 	}
