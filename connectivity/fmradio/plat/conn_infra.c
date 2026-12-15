@@ -958,6 +958,7 @@ static bool drv_set_own(void)
 				"%s: conninfra_ready fail!!! 0x%08x:0x%08x\n",
 				__func__,
 				ei->reg_map[CONN_INFRA_CFG_PWRCTRL1], val);
+			FM_UNLOCK(fm_wcn_ops.own_lock);
 			return false;
 		}
 	}
