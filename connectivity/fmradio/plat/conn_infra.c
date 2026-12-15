@@ -918,6 +918,7 @@ static bool drv_set_own(void)
 	struct fm_ext_interface *ei = &fm_wcn_ops.ei;
 	unsigned int val = 0, hw_id = 0, i = 0;
 	unsigned int tmp1 = 0, tmp2 = 0;
+	bool hw_id_ok = false;
 	int ret = 0;
 
 	ret = FM_LOCK(fm_wcn_ops.own_lock);
@@ -939,9 +940,27 @@ static bool drv_set_own(void)
 	for (i = 0; i < MAX_SET_OWN_COUNT; i++) {
 		drv_host_read(si, ei->reg_map[CONN_HW_VER], &val);
 		hw_id = val >> 16;
-		if (hw_id == ei->conn_id)
+		if (hw_id == ei->conn_id) {
+			hw_id_ok = true;
 			break;
+		}
 		fm_delayus(5000);
+	}
+
+	/* polling fail */
+	if (!hw_id_ok) {
+		WCN_DBG(FM_ERR | CHIP,
+			"%s: invalid hw_id: %d!!!\n", __func__, val);
+
+		/* unlock if set own fail */
+		drv_host_read(si, ei->reg_map[CONN_INFRA_WAKEPU_FM], &tmp1);
+		drv_host_read(si, ei->reg_map[OSC_MASK], &tmp2);
+		WCN_DBG(FM_ERR | CHIP,
+			"polling chip id fail [0x%08x]=[0x%08x], [0x%08x]=[0x%08x]\n",
+			ei->reg_map[CONN_INFRA_WAKEPU_FM], tmp1,
+			ei->reg_map[OSC_MASK], tmp2);
+		FM_UNLOCK(fm_wcn_ops.own_lock);
+		return false;
 	}
 
 	if (ei->family_id == 0x6983) {
@@ -961,22 +980,6 @@ static bool drv_set_own(void)
 			FM_UNLOCK(fm_wcn_ops.own_lock);
 			return false;
 		}
-	}
-
-	/* polling fail */
-	if (i == MAX_SET_OWN_COUNT) {
-		WCN_DBG(FM_ERR | CHIP,
-			"%s: invalid hw_id: %d!!!\n", __func__, val);
-
-		/* unlock if set own fail */
-		drv_host_read(si, ei->reg_map[CONN_INFRA_WAKEPU_FM], &tmp1);
-		drv_host_read(si, ei->reg_map[OSC_MASK], &tmp2);
-		WCN_DBG(FM_ERR | CHIP,
-			"polling chip id fail [0x%08x]=[0x%08x], [0x%08x]=[0x%08x]\n",
-			ei->reg_map[CONN_INFRA_WAKEPU_FM], tmp1,
-			ei->reg_map[OSC_MASK], tmp2);
-		FM_UNLOCK(fm_wcn_ops.own_lock);
-		return false;
 	}
 
 	if (ei->is_bus_hang && ei->is_bus_hang()) {
