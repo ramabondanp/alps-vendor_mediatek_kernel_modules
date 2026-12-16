@@ -39,7 +39,6 @@ struct mtk_cam_vb2_buf {
 	/* DMABUF related */
 	struct dma_buf_attachment	*db_attach;
 	struct iosys_map map;
-	struct vb2_buffer		*vb;
 };
 
 /*********************************************/
@@ -101,8 +100,6 @@ static void mtk_cam_vb2_prepare(void *buf_priv)
 	struct mtk_cam_vb2_buf *buf = buf_priv;
 	struct sg_table *sgt = buf->dma_sgt;
 
-	if (buf->vb->skip_cache_sync_on_prepare)
-		return;
 	if (!sgt)
 		return;
 	if (buf->sync)
@@ -114,8 +111,6 @@ static void mtk_cam_vb2_finish(void *buf_priv)
 	struct mtk_cam_vb2_buf *buf = buf_priv;
 	struct sg_table *sgt = buf->dma_sgt;
 
-	if (buf->vb->skip_cache_sync_on_finish)
-		return;
 	if (!sgt)
 		return;
 	if (buf->sync)
@@ -258,7 +253,6 @@ static void *mtk_cam_vb2_attach_dmabuf(struct vb2_buffer *vb, struct device *dev
 	buf->dma_dir = vb->vb2_queue->dma_dir;
 	buf->size = size;
 	buf->db_attach = dba;
-	buf->vb = vb;
 
 	if (region_heap_is_prot(dbuf))
 		buf->sync = 0;
