@@ -6426,6 +6426,8 @@ static int mtk_cam_power_ctrl_ccu(struct device *dev, int on_off)
 	struct mtk_camsys_dvfs *dvfs_info = &cam_dev->camsys_ctrl.dvfs_info;
 	int ret;
 
+	mutex_lock(&cam_dev->ccu_lock);
+
 	if (on_off) {
 		ret = mtk_cam_get_ccu_phandle(cam_dev);
 		if (ret)
@@ -6466,6 +6468,7 @@ static int mtk_cam_power_ctrl_ccu(struct device *dev, int on_off)
 			ret = -EINVAL;
 	}
 out:
+	mutex_unlock(&cam_dev->ccu_lock);
 	return ret;
 }
 
@@ -7868,6 +7871,8 @@ static int mtk_cam_master_bind(struct device *dev)
 		dev_dbg(dev, "Failed to register subdev nodes\n");
 		goto fail_unreg_mraw_entities;
 	}
+
+	mutex_init(&cam_dev->ccu_lock);
 
 	mtk_cam_dvfs_init(cam_dev);
 

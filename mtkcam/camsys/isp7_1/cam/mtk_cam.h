@@ -503,6 +503,7 @@ struct mtk_cam_device {
 	phandle rproc_phandle;
 	struct rproc *rproc_handle;
 
+	struct mutex ccu_lock;
 	phandle rproc_ccu_phandle;
 	struct rproc *rproc_ccu_handle;
 
