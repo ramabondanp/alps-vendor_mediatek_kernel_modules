@@ -3850,6 +3850,9 @@ static struct media_request *mtk_cam_req_alloc(struct media_device *mdev)
 	struct mtk_cam_request *cam_req;
 
 	cam_req = vzalloc(sizeof(*cam_req));
+	if (WARN_ON_ONCE(!cam_req))
+		return NULL;
+
 	spin_lock_init(&cam_req->done_status_lock);
 	mutex_init(&cam_req->fs.op_lock);
 
