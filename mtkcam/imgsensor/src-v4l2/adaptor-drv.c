@@ -1548,6 +1548,91 @@ ERR_DEBUG_SENSOR_MODE_OPS_STORE:
 
 static DEVICE_ATTR_RW(debug_sensor_mode_ops);
 
+/* The X6871 camera HAL selects its night models by DT module code. */
+static const char * const tran_camera_keys[] = {
+	"BACK_CAMERA", "FRONT_CAMERA", "MAIN2_CAMERA", "MAIN4_CAMERA",
+};
+
+static DEFINE_MUTEX(tran_info_lock);
+static DEFINE_MUTEX(tran_class_lock);
+static struct class *tran_info_class;
+static char tran_matecodes[ARRAY_SIZE(tran_camera_keys)][38];
+
+static ssize_t tran_imgsensor_info_show(struct device *dev,
+				       struct device_attribute *attr, char *buf)
+{
+	ssize_t len = 0;
+	int i;
+
+	mutex_lock(&tran_info_lock);
+	for (i = 0; i < ARRAY_SIZE(tran_camera_keys); i++) {
+		const char *code = tran_matecodes[i];
+
+		/* Stock always lists back and front, even before both probe. */
+		if (i >= 2 && !*code)
+			continue;
+		len += scnprintf(buf + len, PAGE_SIZE - len, "%s=%s\n",
+				 tran_camera_keys[i], *code ? code : "n");
+	}
+	mutex_unlock(&tran_info_lock);
+	return len;
+}
+static DEVICE_ATTR_RO(tran_imgsensor_info);
+
+static struct attribute *tran_info_attrs[] = {
+	&dev_attr_tran_imgsensor_info.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(tran_info);
+
+static void tran_register_sensor(struct adaptor_ctx *ctx)
+{
+	struct device_node *np = ctx->dev->of_node;
+	struct device *dev;
+	const char *code;
+	int index, slot = ctx->dts_idx;
+
+	if (slot < 0 || slot >= ARRAY_SIZE(tran_matecodes))
+		return;
+
+	/* Match the probed driver, including when some candidates were skipped. */
+	index = of_property_match_string(np, "sensor-names", ctx->subdrv->name);
+	if (index < 0 || of_property_read_string_index(np, "sensor-matecodes",
+						       index, &code))
+		return;
+
+	mutex_lock(&tran_info_lock);
+	if (strscpy(tran_matecodes[slot], code) < 0) {
+		tran_matecodes[slot][0] = '\0';
+		mutex_unlock(&tran_info_lock);
+		dev_warn(ctx->dev, "sensor matecode too long\n");
+		return;
+	}
+	mutex_unlock(&tran_info_lock);
+
+	/* Device registration may wait on a concurrent sysfs reader. */
+	mutex_lock(&tran_class_lock);
+	if (tran_info_class)
+		goto out;
+
+	tran_info_class = class_create("tran_imgsensor");
+	if (IS_ERR(tran_info_class)) {
+		dev_warn(ctx->dev, "cannot create sensor class: %pe\n", tran_info_class);
+		tran_info_class = NULL;
+		goto out;
+	}
+
+	dev = device_create_with_groups(tran_info_class, NULL, 0, NULL,
+					tran_info_groups, "tran_imgsensor");
+	if (IS_ERR(dev)) {
+		dev_warn(ctx->dev, "cannot create sensor info device: %pe\n", dev);
+		class_destroy(tran_info_class);
+		tran_info_class = NULL;
+	}
+out:
+	mutex_unlock(&tran_class_lock);
+}
+
 static int imgsensor_probe(struct i2c_client *client)
 {
 	struct device *dev = &client->dev;
@@ -1757,6 +1842,7 @@ static int imgsensor_probe(struct i2c_client *client)
 	} else
 		dev_info(dev, "%s: adaptor kthread worker init done\n", __func__);
 
+	tran_register_sensor(ctx);
 	return 0;
 
 free_entity:
@@ -1773,6 +1859,12 @@ static void imgsensor_remove(struct i2c_client *client)
 {
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct adaptor_ctx *ctx = to_ctx(sd);
+
+	if (ctx->dts_idx >= 0 && ctx->dts_idx < ARRAY_SIZE(tran_matecodes)) {
+		mutex_lock(&tran_info_lock);
+		tran_matecodes[ctx->dts_idx][0] = '\0';
+		mutex_unlock(&tran_info_lock);
+	}
 
 	v4l2_async_unregister_subdev(sd);
 	media_entity_cleanup(&sd->entity);
@@ -1873,6 +1965,10 @@ static void __exit adaptor_drv_exit(void)
 	is_imgsensor_fusion_test_workaround = 0;
 #endif
 	i2c_del_driver(&imgsensor_i2c_driver);
+	if (tran_info_class) {
+		device_destroy(tran_info_class, 0);
+		class_destroy(tran_info_class);
+	}
 }
 
 late_initcall(adaptor_drv_init);
