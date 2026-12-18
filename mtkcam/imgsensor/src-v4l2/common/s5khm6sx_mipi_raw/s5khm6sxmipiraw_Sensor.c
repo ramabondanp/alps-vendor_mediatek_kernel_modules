@@ -1019,6 +1019,30 @@ static int s5khm6sx_control(struct subdrv_ctx *ctx,
 			    MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
 			    MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data);
 
+/* SP20 uses a separate readout for the thermal zone and the camera HAL. */
+static int s5khm6sx_get_temp(struct subdrv_ctx *ctx, int *temp)
+{
+	int ret, degrees;
+	u8 raw;
+
+	ret = adaptor_i2c_rd_u8(ctx->i2c_client, ctx->i2c_write_id >> 1,
+				0x013a, &raw);
+	if (ret)
+		return ret;
+
+	if (raw <= 0x60)
+		degrees = raw;
+	else if (raw <= 0x7f)
+		degrees = 97;
+	else if (raw <= 0xe2)
+		degrees = -30;
+	else
+		degrees = (s8)raw | 0x0ffffff0;
+
+	*temp = degrees * 1000;
+	return 0;
+}
+
 static struct subdrv_ops ops = {
 	.get_id = tran_get_imgsensor_id,
 	.init_ctx = init_ctx,
@@ -1029,6 +1053,7 @@ static struct subdrv_ops ops = {
 	.feature_control = common_feature_control,
 	.close = common_close,
 	.get_frame_desc = common_get_frame_desc,
+	.get_temp = s5khm6sx_get_temp,
 	.get_csi_param = common_get_csi_param,
 	.update_sof_cnt = common_update_sof_cnt,
 };

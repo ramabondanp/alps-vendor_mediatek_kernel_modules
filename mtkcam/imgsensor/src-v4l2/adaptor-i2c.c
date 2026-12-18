@@ -51,6 +51,9 @@ int adaptor_i2c_rd_u8(struct i2c_client *i2c_client,
 		return ret;
 	}
 
+	if (ret != 2)
+		return -EIO;
+
 	*val = buf[0];
 
 	return 0;

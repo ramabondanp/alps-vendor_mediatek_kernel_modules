@@ -11,7 +11,6 @@
 #include <linux/of_graph.h>
 #include <linux/thermal.h>
 #include <linux/version.h>
-#include "thermal_core.h"
 
 #include "kd_imgsensor_define_v4l2.h"
 
@@ -1261,26 +1260,27 @@ static const struct v4l2_subdev_internal_ops imgsensor_internal_ops = {
 
 static int imgsensor_get_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct adaptor_ctx *ctx = tz->devdata;
+	struct adaptor_ctx *ctx = thermal_zone_device_priv(tz);
+	int ret = 0;
+
+	*temperature = THERMAL_TEMP_INVALID;
+	if (!mutex_trylock(&ctx->mutex))
+		return 0;
+
+	if (!ctx->is_streaming || ctx->is_i2c_bus_scp)
+		goto unlock;
 
 #ifdef IMGSENSOR_USE_PM_FRAMEWORK
-	if (pm_runtime_get_if_in_use(ctx->dev) == 0) {
-		*temperature = THERMAL_TEMP_INVALID;
-		return 0;
-	}
-#else
-	*temperature = 0;
+	if (pm_runtime_get_if_in_use(ctx->dev) <= 0)
+		goto unlock;
 #endif
-	if (ctx->is_streaming && !ctx->is_i2c_bus_scp)
-		subdrv_call(ctx, get_temp, temperature);
-	else
-		*temperature = THERMAL_TEMP_INVALID;
-
+	ret = subdrv_call(ctx, get_temp, temperature);
 #ifdef IMGSENSOR_USE_PM_FRAMEWORK
 	pm_runtime_put(ctx->dev);
 #endif
-
-	return 0;
+unlock:
+	mutex_unlock(&ctx->mutex);
+	return ret;
 }
 
 static const struct thermal_zone_device_ops imgsensor_tz_ops = {
@@ -1651,7 +1651,10 @@ static int imgsensor_probe(struct i2c_client *client)
 
 	adaptor_tsrec_cb_ctrl_init(ctx);
 
-	mutex_init(&ctx->mutex);
+	/* The managed thermal callback must be removed before its lock. */
+	ret = devm_mutex_init(dev, &ctx->mutex);
+	if (ret)
+		return ret;
 	mutex_init(&ctx->ebd_lock);
 	ctx->open_refcnt = 0;
 	ctx->power_refcnt = 0;
@@ -1807,7 +1810,7 @@ static int imgsensor_probe(struct i2c_client *client)
 		tzdev = devm_thermal_of_zone_register(
 			       dev, 0, ctx, &imgsensor_tz_ops);
 		if (IS_ERR(tzdev))
-			dev_info(dev, "failed to register thermal zone\n");
+			dev_warn(dev, "failed to register thermal zone: %pe\n", tzdev);
 	}
 
 	notify_fsync_mgr(ctx, 1);
@@ -1850,7 +1853,6 @@ free_entity:
 
 free_ctrl:
 	v4l2_ctrl_handler_free(&ctx->ctrls);
-	mutex_destroy(&ctx->mutex);
 
 	return ret;
 }
@@ -1886,9 +1888,6 @@ static void imgsensor_remove(struct i2c_client *client)
 	device_remove_file(ctx->dev, &dev_attr_debug_i2c_ops);
 	device_remove_file(ctx->dev, &dev_attr_debug_pwr_ops);
 	device_remove_file(ctx->dev, &dev_attr_debug_sensor_mode_ops);
-
-	mutex_destroy(&ctx->mutex);
-
 }
 
 static void imgsensor_shutdown(struct i2c_client *client)
