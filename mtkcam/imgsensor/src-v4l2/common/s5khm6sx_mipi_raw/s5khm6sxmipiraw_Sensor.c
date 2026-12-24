@@ -96,9 +96,8 @@ static int s5khm6sx_streaming_control_on(struct subdrv_ctx *ctx, u8 *para, u32 *
 {
 	u64 *feature_data = (u64 *) para;
 
-	if (*feature_data) {
-		set_shutter(ctx, *feature_data);
-	}
+	if (*feature_data)
+		s5khm6sx_set_shutter(ctx, para, len);
 	streaming_control(ctx, TRUE);
 	if ((ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM3 ||
 	     ctx->current_scenario_id == SENSOR_SCENARIO_ID_CUSTOM6) &&
@@ -1215,6 +1214,12 @@ static int s5khm6sx_set_shutter(struct subdrv_ctx *ctx, u8 *para, u32 *len)
 		subdrv_i2c_wr_u16(ctx, 0x0202,coarseIntegrationTime);
 		subdrv_i2c_wr_u16(ctx, 0x0702, 0x0700);
 		subdrv_i2c_wr_u16(ctx, 0x0704, 0x0700);
+		/*
+		 * Keep the frame length in register units. Stream on writes it
+		 * back, and the sensor multiplies it by 1 << l_shift.
+		 */
+		ctx->frame_length = frameLengthLine;
+		ctx->l_shift = 7;
 
 		/* Frame exposure mode customization for LE*/
 		ctx->ae_frm_mode.frame_mode_1 = IMGSENSOR_AE_MODE_SE;
@@ -1226,6 +1231,7 @@ static int s5khm6sx_set_shutter(struct subdrv_ctx *ctx, u8 *para, u32 *len)
 		subdrv_i2c_wr_u16(ctx, 0x0202, shutter & 0xFFFF);
 		subdrv_i2c_wr_u16(ctx, 0x0702, 0x0000);
 		subdrv_i2c_wr_u16(ctx, 0x0704, 0x0000);
+		ctx->l_shift = 0;
 		ctx->current_ae_effective_frame = 2;
 	}
 	ctx->frame_length_rg = ctx->frame_length;
@@ -1525,6 +1531,7 @@ static int s5khm6sx_seamless_switch(struct subdrv_ctx *ctx, u8 *para, u32 *len)
 	u64 *feature_data = (u64 *)para;
 	u32 frame_length_in_lut[IMGSENSOR_STAGGER_EXPOSURE_CNT] = {0};
 	u32 exp_cnt = 0;
+	u32 shutter;
 
 	if (feature_data == NULL) {
 		DRV_LOG(ctx, "input scenario is null!");
@@ -1594,8 +1601,9 @@ static int s5khm6sx_seamless_switch(struct subdrv_ctx *ctx, u8 *para, u32 *len)
 				set_gain(ctx, ae_ctrl->gain.le_gain);
 			break;
 		default:
-			set_shutter(ctx, ae_ctrl->exposure.le_exposure);
-			set_gain(ctx, ae_ctrl->gain.le_gain);
+			shutter = ae_ctrl->exposure.le_exposure;
+			s5khm6sx_set_shutter(ctx, (u8 *)&shutter, len);
+			s5khm6sx_set_gain(ctx, (u8 *)&ae_ctrl->gain.le_gain, len);
 			break;
 		}
 	}
