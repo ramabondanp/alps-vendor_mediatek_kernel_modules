@@ -594,6 +594,39 @@ void bt_report_hw_error()
 }
 #endif
 
+/* bt_set_pad_eint()
+ *
+ *    Drive the PAD_EINT bit that makes the BT firmware start a coredump
+ *
+ * Arguments:
+ *     [IN] level    TRUE to set the bit, FALSE to clear it
+ *
+ * Return Value:
+ *     N/A
+ *
+ */
+static void bt_set_pad_eint(u_int8_t level)
+{
+#if (CONNAC20_CHIPID == 6895)
+	/* BGF_PAD_EINT is shared with other conninfra users */
+	u_int8_t awake = !bgfsys_check_conninfra_ready();
+	u_int8_t owned = awake && bgfsys_conn_sema_acquire();
+#endif
+
+	/* The reset must go on even when the semaphore cannot be taken */
+	if (level)
+		SET_BIT(BGF_PAD_EINT, BIT(9));
+	else
+		CLR_BIT(BGF_PAD_EINT, BIT(9));
+
+#if (CONNAC20_CHIPID == 6895)
+	if (owned)
+		bgfsys_conn_sema_release();
+	if (awake)
+		bgfsys_release_conn_infra_force_on();
+#endif
+}
+
 int bt_chip_reset_flow(enum bt_reset_level rst_level,
 			     enum consys_drv_type drv,
 			     char *reason)
@@ -628,12 +661,15 @@ int bt_chip_reset_flow(enum bt_reset_level rst_level,
 	cif_dev->rst_flag = TRUE;
 
 	if (is_1st_reset) {
+		/* Keep BT power on/off away while conninfra is accessed */
+		down(&cif_dev->halt_sem);
+
 		/*
 		 * 1. Trigger BT PAD_EINT to force FW coredump,
 		 *    trigger coredump only if the first time reset
 		 *    (compare with the case of subsys reset fail)
 		 */
-		CLR_BIT(BGF_PAD_EINT, BIT(9));
+		bt_set_pad_eint(FALSE);
 		bt_enable_irq(BGF2AP_SW_IRQ);
 
 		/* 2. Wait for IRQ */
@@ -645,10 +681,9 @@ int bt_chip_reset_flow(enum bt_reset_level rst_level,
 		}
 
 		/* 3. Reset PAD_INT CR */
-		SET_BIT(BGF_PAD_EINT, BIT(9));
+		bt_set_pad_eint(TRUE);
 #if SUPPORT_COREDUMP
 		/* 4. Do coredump, only do this while BT is on */
-		down(&cif_dev->halt_sem);
 		if (cif_dev->bt_state != RESET_START && cif_dev->bt_state != FUNC_OFF) {
 			if (g_bt_trace_pt)
 				bt_dbg_tp_evt(TP_ACT_RST, TP_PAR_RST_DUMP, 0, NULL);
@@ -658,8 +693,8 @@ int bt_chip_reset_flow(enum bt_reset_level rst_level,
 			connsys_coredump_start(cif_dev->coredump_handle, dump_property, drv, reason);
 		} else
 			BTMTK_WARN("BT state [%d], skip coredump", cif_dev->bt_state);
-		up(&cif_dev->halt_sem);
 #endif
+		up(&cif_dev->halt_sem);
 	}
 
 	/* Dump assert reason, only for subsys reset */

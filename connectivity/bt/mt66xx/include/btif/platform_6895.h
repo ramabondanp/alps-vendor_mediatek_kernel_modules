@@ -331,6 +331,62 @@ static void bgfsys_release_conn_infra_force_on(void)
 	return;
 }
 
+/*
+ * Conninfra hardware semaphore 1, taken by BT through master M6. Reading
+ * the status register requests ownership and bit 0 reports the result.
+ */
+#define CONN_SEMA01_M6_OWN_STA				0x18076004
+#define CONN_SEMA01_M6_OWN_REL				0x18076204
+#define CONN_SEMA_M6_OWN_STA_REP			0x18076400
+#define CONN_SEMA_M7_OWN_STA_REP			0x18077400
+#define CONN_SEMA_OWN					BIT(0)
+#define CONN_SEMA_RETRY					1000
+
+/* bgfsys_conn_sema_acquire
+ *
+ *    Take the conninfra semaphore, conninfra must be awake. May sleep.
+ *
+ * Arguments:
+ *    N/A
+ *
+ * Return Value:
+ *     TRUE if BT owns the semaphore, otherwise FALSE
+ *
+ */
+static inline u_int8_t bgfsys_conn_sema_acquire(void)
+{
+	void __iomem *sta = ioremap(CONN_SEMA01_M6_OWN_STA, 0x4);
+	u_int8_t owned = FALSE;
+	int32_t i;
+
+	if (!sta) {
+		BTMTK_ERR("%s: remapping 0x%08x fail", __func__,
+			  CONN_SEMA01_M6_OWN_STA);
+		return FALSE;
+	}
+
+	for (i = 0; i < CONN_SEMA_RETRY; i++) {
+		if (readl(sta) & CONN_SEMA_OWN) {
+			owned = TRUE;
+			break;
+		}
+		usleep_range(100, 110);
+	}
+	iounmap(sta);
+
+	if (!owned)
+		BTMTK_ERR("%s: timeout, M6:[0x%08x] M7:[0x%08x]", __func__,
+			  bt_read_cr(CONN_SEMA_M6_OWN_STA_REP),
+			  bt_read_cr(CONN_SEMA_M7_OWN_STA_REP));
+
+	return owned;
+}
+
+static inline void bgfsys_conn_sema_release(void)
+{
+	bt_write_cr(CONN_SEMA01_M6_OWN_REL, 0x1, FALSE);
+}
+
 static inline int32_t bgfsys_clr_host_csr(void)
 {
 	return 0;
