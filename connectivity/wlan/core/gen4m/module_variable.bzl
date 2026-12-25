@@ -1305,7 +1305,17 @@ local_defines_6855 = local_defines_connv1 + [
 # Name: 6895
 # Description:
 srcs_6895 = srcs_connv2 + [":srcs_nan"]
-local_defines_6895 = local_defines_connv2 + []
+local_defines_6895 = [
+    define
+    for define in local_defines_connv2
+    if define not in [
+        "CFG_NAPI_DELAY=0",
+        "CFG_SUPPORT_RX_NAPI_THREADED=0",
+    ]
+] + [
+    "CFG_NAPI_DELAY=1",
+    "CFG_SUPPORT_RX_NAPI_THREADED=1",
+]
 
 # Name: 6858
 # Description:
