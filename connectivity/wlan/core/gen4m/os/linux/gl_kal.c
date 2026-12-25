@@ -16575,10 +16575,20 @@ uint8_t kalNapiInit(struct GLUE_INFO *prGlueInfo)
 
 uint8_t kalNapiUninit(struct GLUE_INFO *prGlueInfo)
 {
+#if KERNEL_VERSION(6, 14, 0) <= CFG80211_VERSION_CODE
+	/* A failed start can run this path again from wlanRemove */
+	if (!prGlueInfo->dummy_dev)
+		return 0;
+#endif
+
 	netif_napi_del(&prGlueInfo->napi);
 #if CFG_SUPPORT_RX_NAPI_THREADED
 	kalNapiThreadedUninit(prGlueInfo);
 #endif /* CFG_SUPPORT_RX_NAPI_THREADED */
+#if KERNEL_VERSION(6, 14, 0) <= CFG80211_VERSION_CODE
+	free_netdev(prGlueInfo->dummy_dev);
+	prGlueInfo->dummy_dev = NULL;
+#endif
 	DBGLOG(INIT, TRACE, "Napi Uninit Done\n");
 	return 0;
 }
@@ -17116,6 +17126,12 @@ uint8_t kalNapiEnable(struct GLUE_INFO *prGlueInfo)
 
 uint8_t kalNapiDisable(struct GLUE_INFO *prGlueInfo)
 {
+#if KERNEL_VERSION(6, 14, 0) <= CFG80211_VERSION_CODE
+	/* napi_disable() needs the netdev that kalNapiUninit() frees */
+	if (!prGlueInfo->dummy_dev)
+		return 0;
+#endif
+
 	DBGLOG(RX, TRACE, "RX NAPI disable ongoing\n");
 
 	prGlueInfo->fgNapiReady = FALSE;
