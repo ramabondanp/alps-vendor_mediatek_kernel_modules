@@ -124,6 +124,7 @@ static uint32_t soc7_0_SetupRomEmi(struct ADAPTER *prAdapter);
 static void soc7_0_SetupFwDateInfo(struct ADAPTER *prAdapter,
 	enum ENUM_IMG_DL_IDX_T eDlIdx,
 	uint8_t *pucDate);
+static int wake_up_conninfra_off(void);
 static int wf_pwr_on_consys_mcu(struct ADAPTER *prAdapter);
 static int wf_pwr_off_consys_mcu(struct ADAPTER *prAdapter);
 static uint32_t soc7_0_McuInit(struct ADAPTER *prAdapter);
@@ -154,6 +155,10 @@ static struct pm_qos_request wifi_req;
 
 #endif /* #if (CFG_SUPPORT_VCODE_VDFS == 1) */
 
+/* The FW assert trigger and the SW interrupt status read share the Wi-Fi
+ * conninfra wake bit. Keep one from clearing it while the other needs it.
+ */
+static DEFINE_MUTEX(soc7_0_conninfra_wake_mutex);
 
 struct ECO_INFO soc7_0_eco_table[] = {
 	/* HW version,  ROM version,    Factory version */
@@ -1280,10 +1285,68 @@ static void soc7_0asicConnac2xWpdmaConfig(struct GLUE_INFO *prGlueInfo,
 	}
 }
 
+/* Take conninfra semaphore 1 through master M7. Conninfra must be awake.
+ * Reading the status register requests ownership, bit 0 is the result.
+ */
+static u_int8_t soc7_0_acquire_conn_sema(void)
+{
+	uint32_t u4Val = 0;
+	uint32_t u4M6 = 0;
+	uint32_t u4M7 = 0;
+	uint32_t i;
+
+	for (i = 0; i < CONN_SEMA01_RETRY; i++) {
+		if (wf_ioremap_read(CONN_SEMA01_M7_OWN_STA_ADDR, &u4Val) == 0 &&
+		    (u4Val & CONN_SEMA01_OWN_MASK))
+			return TRUE;
+		usleep_range(100, 110);
+	}
+
+	wf_ioremap_read(CONN_SEMA_OWN_BY_M6_STA_REP_1_ADDR, &u4M6);
+	wf_ioremap_read(CONN_SEMA_OWN_BY_M7_STA_REP_1_ADDR, &u4M7);
+	DBGLOG(HAL, WARN, "Acquire sema timeout. M6[0x%x] M7[0x%x]\n",
+		u4M6, u4M7);
+
+	return FALSE;
+}
+
+static void soc7_0_set_fw_assert_eint(u_int8_t fgAssert)
+{
+	uint32_t u4Val = 0;
+	u_int8_t fgOwned = FALSE;
+
+	mutex_lock(&soc7_0_conninfra_wake_mutex);
+
+	/* BT updates another bit of this register. The assert must go on
+	 * even when conninfra or the semaphore is not available.
+	 */
+	if (wake_up_conninfra_off() == 0)
+		fgOwned = soc7_0_acquire_conn_sema();
+
+	wf_ioremap_read(WF_TRIGGER_AP2CONN_EINT, &u4Val);
+	if (fgAssert)
+		u4Val &= ~WF_TRIGGER_AP2CONN_EINT_WF_MASK;
+	else
+		u4Val |= WF_TRIGGER_AP2CONN_EINT_WF_MASK;
+	wf_ioremap_write(WF_TRIGGER_AP2CONN_EINT, u4Val);
+
+	if (fgOwned)
+		wf_ioremap_write(CONN_SEMA01_M7_OWN_REL_ADDR,
+			CONN_SEMA01_OWN_MASK);
+
+	/* Disable conn_infra off domain force on 0x180601A4[0] = 1'b0 */
+	wf_ioremap_read(CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_ADDR, &u4Val);
+	u4Val &= ~CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_CONN_INFRA_WAKEPU_WF_WRITE_KEY_MASK;
+	u4Val |= WFSYS_ON_TOP_WRITE_KEY;
+	u4Val &= ~CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_CONN_INFRA_WAKEPU_WF_MASK;
+	wf_ioremap_write(CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_ADDR, u4Val);
+
+	mutex_unlock(&soc7_0_conninfra_wake_mutex);
+}
+
 int soc7_0_Trigger_fw_assert(struct ADAPTER *prAdapter)
 {
 	int ret = 0;
-	int value = 0;
 
 	if (g_IsWfsysBusNoAck == TRUE) {
 		DBGLOG(HAL, DEBUG,
@@ -1291,15 +1354,14 @@ int soc7_0_Trigger_fw_assert(struct ADAPTER *prAdapter)
 		return -EBUSY;
 	}
 	DBGLOG(HAL, DEBUG, "Trigger fw assert start.\n");
-	wf_ioremap_read(WF_TRIGGER_AP2CONN_EINT, &value);
-	value &= 0xFFFFFF7F;
-	wf_ioremap_write(WF_TRIGGER_AP2CONN_EINT, value);
+	soc7_0_set_fw_assert_eint(TRUE);
 
+	/* The completion comes from the SW interrupt, which also wakes
+	 * conninfra. Do not hold the mutex here.
+	 */
 	ret = reset_wait_for_trigger_completion();
 
-	wf_ioremap_read(WF_TRIGGER_AP2CONN_EINT, &value);
-	value |= 0x80;
-	wf_ioremap_write(WF_TRIGGER_AP2CONN_EINT, value);
+	soc7_0_set_fw_assert_eint(FALSE);
 
 	return ret;
 }
@@ -2829,9 +2891,13 @@ static u_int8_t soc7_0_get_sw_interrupt_status(struct ADAPTER *prAdapter,
 	uint32_t value = 0;
 	uint32_t sw_int_value = 0;
 
+	mutex_lock(&soc7_0_conninfra_wake_mutex);
+
 	check = wake_up_conninfra_off();
-	if (check)
+	if (check) {
+		mutex_unlock(&soc7_0_conninfra_wake_mutex);
 		return FALSE;
+	}
 
 	sw_int_value = ccif_get_interrupt_status(prAdapter);
 
@@ -2839,6 +2905,8 @@ static u_int8_t soc7_0_get_sw_interrupt_status(struct ADAPTER *prAdapter,
 	wf_ioremap_read(CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_ADDR, &value);
 	value &= ~CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_CONN_INFRA_WAKEPU_WF_MASK;
 	wf_ioremap_write(CONN_HOST_CSR_TOP_CONN_INFRA_WAKEPU_WF_ADDR, value);
+
+	mutex_unlock(&soc7_0_conninfra_wake_mutex);
 
 	*status = sw_int_value;
 	return TRUE;
