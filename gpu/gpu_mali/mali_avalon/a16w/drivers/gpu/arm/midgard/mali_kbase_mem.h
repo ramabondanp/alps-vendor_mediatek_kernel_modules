@@ -1806,9 +1806,29 @@ void kbase_free_phy_pages_helper_locked(struct kbase_mem_phy_alloc *alloc,
 					struct kbase_mem_pool *pool, struct tagged_addr *pages,
 					size_t nr_pages_to_free);
 
+/*
+ * Linux 7.4 dropped PG_private. A page has private data when page->private is
+ * not zero, so only older kernels need the flag.
+ */
+static inline void kbase_mark_page_private(struct page *p)
+{
+#if (KERNEL_VERSION(7, 4, 0) > LINUX_VERSION_CODE)
+	SetPagePrivate(p);
+#endif
+}
+
+static inline void kbase_unmark_page_private(struct page *p)
+{
+#if (KERNEL_VERSION(7, 4, 0) > LINUX_VERSION_CODE)
+	ClearPagePrivate(p);
+#else
+	set_page_private(p, 0);
+#endif
+}
+
 static inline void kbase_set_dma_addr_as_priv(struct page *p, dma_addr_t dma_addr)
 {
-	SetPagePrivate(p);
+	kbase_mark_page_private(p);
 	if (sizeof(dma_addr_t) > sizeof(p->private)) {
 		/* on 32-bit ARM with LPAE dma_addr_t becomes larger, but the
 		 * private field stays the same. So we have to be clever and
@@ -1832,7 +1852,7 @@ static inline dma_addr_t kbase_dma_addr_as_priv(struct page *p)
 
 static inline void kbase_clear_dma_addr_as_priv(struct page *p)
 {
-	ClearPagePrivate(p);
+	kbase_unmark_page_private(p);
 }
 
 static inline struct kbase_page_metadata *kbase_page_private(struct page *p)
