@@ -464,19 +464,28 @@ void mtk_cfg_del_intf_link(struct wiphy *wiphy,
 	struct wireless_dev *wdev, unsigned int link_id);
 #endif
 
+/* cfg80211 passes the nl80211 key type instead of a pairwise flag. */
+#if KERNEL_VERSION(7, 4, 0) <= CFG80211_VERSION_CODE
+#define CFG80211_KEY_TYPE_ARG enum nl80211_key_type type
+#define CFG80211_KEY_IS_PAIRWISE (type == NL80211_KEYTYPE_PAIRWISE)
+#else
+#define CFG80211_KEY_TYPE_ARG bool pairwise
+#define CFG80211_KEY_IS_PAIRWISE (pairwise)
+#endif
+
 #if (CFG_ADVANCED_80211_MLO == 1) || \
 	(KERNEL_VERSION(6, 1, 0) <= CFG80211_VERSION_CODE)
 int mtk_cfg_add_key(struct wiphy *wiphy,
 		    struct wireless_dev *wdev, int link_id, u8 key_index,
-		    bool pairwise, const u8 *mac_addr,
+		    CFG80211_KEY_TYPE_ARG, const u8 *mac_addr,
 		    struct key_params *params);
 int mtk_cfg_get_key(struct wiphy *wiphy,
 		    struct wireless_dev *wdev, int link_id, u8 key_index,
-		    bool pairwise, const u8 *mac_addr, void *cookie,
+		    CFG80211_KEY_TYPE_ARG, const u8 *mac_addr, void *cookie,
 		    void (*callback)(void *cookie, struct key_params *));
 int mtk_cfg_del_key(struct wiphy *wiphy,
 		    struct wireless_dev *wdev, int link_id, u8 key_index,
-		    bool pairwise, const u8 *mac_addr);
+		    CFG80211_KEY_TYPE_ARG, const u8 *mac_addr);
 int mtk_cfg_set_default_key(struct wiphy *wiphy,
 			    struct net_device *ndev, int link_id,
 			    u8 key_index, bool unicast, bool multicast);
