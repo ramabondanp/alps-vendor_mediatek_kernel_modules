@@ -19,12 +19,7 @@
 #include "mt6635_fm_reg.h"
 #include "fm_cmd.h"
 
-static bool bRDS_FirstIn; /* false */
 static unsigned int gBLER_CHK_INTERVAL = 500;
-static unsigned short GOOD_BLK_CNT = 0, BAD_BLK_CNT;
-static unsigned char BAD_BLK_RATIO;
-
-static struct fm_basic_interface *fm_bi;
 
 static bool mt6635_RDS_support(void);
 static signed int mt6635_RDS_enable(void);
@@ -96,7 +91,6 @@ static unsigned short mt6635_RDS_Get_GoodBlock_Counter(void)
 	unsigned short tmp_reg = 0;
 
 	fm_reg_read(FM_RDS_GOODBK_CNT, &tmp_reg);
-	GOOD_BLK_CNT = tmp_reg;
 	WCN_DBG(FM_DBG | RDSC, "get good block cnt:%d\n", (signed int) tmp_reg);
 
 	return tmp_reg;
@@ -107,7 +101,6 @@ static unsigned short mt6635_RDS_Get_BadBlock_Counter(void)
 	unsigned short tmp_reg = 0;
 
 	fm_reg_read(FM_RDS_BADBK_CNT, &tmp_reg);
-	BAD_BLK_CNT = tmp_reg;
 	WCN_DBG(FM_DBG | RDSC, "get bad block cnt:%d\n", (signed int) tmp_reg);
 
 	return tmp_reg;
@@ -127,7 +120,6 @@ static unsigned char mt6635_RDS_Get_BadBlock_Ratio(void)
 	else
 		tmp_reg = 0;
 
-	BAD_BLK_RATIO = tmp_reg;
 	WCN_DBG(FM_DBG | RDSC, "get badblock ratio:%d\n", (signed int) tmp_reg);
 
 	return tmp_reg;
@@ -230,7 +222,6 @@ static void mt6635_RDS_GetData(unsigned short *data, unsigned short datalen)
 static void mt6635_RDS_Init_Data(struct rds_t *pstRDSData)
 {
 	fm_memset(pstRDSData, 0, sizeof(struct rds_t));
-	bRDS_FirstIn = true;
 
 	pstRDSData->event_status = 0x0000;
 	fm_memset(pstRDSData->RT_Data.TextData, 0x20, sizeof(pstRDSData->RT_Data.TextData));
@@ -303,8 +294,6 @@ signed int mt6635_fm_rds_ops_register(struct fm_basic_interface *bi, struct fm_r
 		return -FM_EPARA;
 	}
 
-	fm_bi = bi;
-
 	ri->rds_blercheck = mt6635_RDS_BlerCheck;
 	ri->rds_onoff = mt6635_RDS_OnOff;
 	ri->rds_parser = mt6635_rds_parser;
@@ -329,7 +318,6 @@ signed int mt6635_fm_rds_ops_unregister(struct fm_rds_interface *ri)
 		return -FM_EPARA;
 	}
 
-	fm_bi = NULL;
 	fm_memset(ri, 0, sizeof(struct fm_rds_interface));
 	return ret;
 }
