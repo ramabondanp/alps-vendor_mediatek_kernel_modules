@@ -317,7 +317,6 @@ static atomic_t g_power_on = ATOMIC_INIT(0);
 ********************************************************************************
 */
 static INT32 rom_patch_dl_flag = 1;
-static UINT32 gJtagCtrl;
 UINT32 g_vcn33_1_voltage_mt6789 = 3300000;
 
 #if CONSYS_PMIC_CTRL_ENABLE
@@ -333,110 +332,17 @@ static struct devapc_vio_callbacks devapc_handle = {
 };
 #endif
 
-#if CONSYS_ENALBE_SET_JTAG
-#define JTAG_ADDR1_BASE 0x10005000
-#define JTAG_ADDR2_BASE 0x11d40000
-#endif
 
 static INT32 consys_jtag_set_for_mcu(VOID)
 {
-#if 0
-#if CONSYS_ENALBE_SET_JTAG
-	INT32 ret = 0;
-	UINT32 tmp = 0;
-	PVOID addr = 0;
-	PVOID remap_addr1 = 0;
-	PVOID remap_addr2 = 0;
-
-	if (gJtagCtrl) {
-		remap_addr1 = ioremap(JTAG_ADDR1_BASE, 0x1000);
-		if (remap_addr1 == 0) {
-			WMT_PLAT_PR_INFO("remap jtag_addr1 fail!\n");
-			ret = -1;
-			goto error;
-		}
-
-		remap_addr2 = ioremap(JTAG_ADDR2_BASE, 0x100);
-		if (remap_addr2 == 0) {
-			WMT_PLAT_PR_INFO("remap jtag_addr2 fail!\n");
-			ret = -1;
-			goto error;
-		}
-
-		WMT_PLAT_PR_INFO("WCN jtag set for mcu start...\n");
-		switch (gJtagCtrl) {
-		case 1:
-			/* 7-wire jtag pinmux setting*/
-			/* PAD AUX Function Selection */
-			addr = remap_addr1 + 0x360;
-			tmp = readl(addr);
-			tmp = tmp & 0xfff0f;
-			tmp = tmp | 0x66600060;
-			writel(tmp, addr);
-			tmp = readl(addr);
-			WMT_PLAT_PR_INFO("(RegAddr, RegVal):(0x%p, 0x%x)\n", addr, tmp);
-
-			addr = remap_addr1 + 0x370;
-			tmp = readl(addr);
-			tmp = tmp & 0xfffff000;
-			tmp = tmp | 0x666;
-			writel(tmp, addr);
-			tmp = readl(addr);
-			WMT_PLAT_PR_INFO("(RegAddr, RegVal):(0x%p, 0x%x)\n", addr, tmp);
-
-			/* PAD Driving Selection */
-			addr = remap_addr2 + 0x0;
-			tmp = readl(addr);
-			tmp = tmp & 0xf80001f8;
-			tmp = tmp | 0x36db603;
-			writel(tmp, addr);
-			tmp = readl(addr);
-			WMT_PLAT_PR_INFO("(RegAddr, RegVal):(0x%p, 0x%x)\n", addr, tmp);
-
-			/* PAD IES */
-			addr = remap_addr2 + 0x40;
-			tmp = readl(addr);
-			tmp = tmp & 0xfffffe06;
-			tmp = tmp | 0xf1;
-			writel(tmp, addr);
-			tmp = readl(addr);
-			WMT_PLAT_PR_INFO("(RegAddr, RegVal):(0x%p, 0x%x)\n", addr, tmp);
-
-			break;
-		case 2:
-			/* 2-wire jtag pinmux setting*/
-			addr = remap_addr1 + 0x400;
-			tmp = readl(addr);
-			tmp = tmp & 0xfffff00f;
-			tmp = tmp | 0x430;
-			writel(tmp, addr);
-			tmp = readl(addr);
-			WMT_PLAT_PR_INFO("(RegAddr, RegVal):(0x%p, 0x%x)\n", addr, tmp);
-			break;
-		default:
-			WMT_PLAT_PR_INFO("unsupported options!\n");
-		}
-
-	}
-#endif
-
-error:
-	if (remap_addr1)
-		iounmap(remap_addr1);
-	if (remap_addr2)
-		iounmap(remap_addr2);
-	return ret;
-#else
 	WMT_PLAT_PR_INFO("No support switch to JTAG!\n");
 
 	return 0;
-#endif
 }
 
 static UINT32 consys_jtag_flag_ctrl(UINT32 enable)
 {
 	WMT_PLAT_PR_INFO("%s jtag set for MCU\n", enable ? "enable" : "disable");
-	gJtagCtrl = enable;
 
 	return 0;
 }
