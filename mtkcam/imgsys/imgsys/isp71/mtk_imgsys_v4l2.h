@@ -10,6 +10,7 @@
 #ifndef _MTK_IMGSYS_V4L2_H_
 #define _MTK_IMGSYS_V4L2_H_
 
+#include <linux/version.h>
 #include <linux/platform_device.h>
 #include <linux/module.h>
 #include <linux/of_device.h>
@@ -38,14 +39,23 @@ static int mtk_imgsys_subdev_get_fmt(struct v4l2_subdev *sd,
 			   struct v4l2_subdev_format *fmt);
 
 static int mtk_imgsys_subdev_set_fmt(struct v4l2_subdev *sd,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+			   const struct v4l2_subdev_client_info *ci,
+#endif
 			   struct v4l2_subdev_state *state,
 			   struct v4l2_subdev_format *fmt);
 
 static int mtk_imgsys_subdev_get_selection(struct v4l2_subdev *sd,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+				 const struct v4l2_subdev_client_info *ci,
+#endif
 				 struct v4l2_subdev_state *state,
 				 struct v4l2_subdev_selection *sel);
 
 static int mtk_imgsys_subdev_set_selection(struct v4l2_subdev *sd,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+				 const struct v4l2_subdev_client_info *ci,
+#endif
 				 struct v4l2_subdev_state *state,
 				 struct v4l2_subdev_selection *sel);
 

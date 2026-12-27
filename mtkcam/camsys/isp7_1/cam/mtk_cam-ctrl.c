@@ -3,6 +3,7 @@
  * Copyright (c) 2020 MediaTek Inc.
  */
 
+#include <linux/version.h>
 #include <linux/list.h>
 #include <linux/of.h>
 #include <linux/pm_runtime.h>
@@ -29,6 +30,16 @@
 #include "mtk_cam-trace.h"
 
 #include "frame-sync/frame_sync_camsys.h"
+
+static int mtk_cam_subdev_set_fmt(struct v4l2_subdev *sd,
+				  struct v4l2_subdev_format *fmt)
+{
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+	return v4l2_subdev_call(sd, pad, set_fmt, NULL, NULL, fmt);
+#else
+	return v4l2_subdev_call(sd, pad, set_fmt, NULL, fmt);
+#endif
+}
 
 #define SENSOR_SET_DEADLINE_MS  18
 #define SENSOR_SET_RESERVED_MS  7
@@ -3382,7 +3393,7 @@ static void mtk_cam_seamless_switch_work(struct work_struct *work)
 	fmt.which = V4L2_SUBDEV_FORMAT_ACTIVE;
 	fmt.pad = 0;
 	fmt.format = s_data->seninf_fmt.format;
-	ret = v4l2_subdev_call(ctx->sensor, pad, set_fmt, NULL, &fmt);
+	ret = mtk_cam_subdev_set_fmt(ctx->sensor, &fmt);
 	dev_dbg(cam->dev,
 		"%s:ctx(%d):sd(%s):%s:seq(%d): apply sensor fmt, pad:%d set format w/h/code %d/%d/0x%x\n",
 		__func__, ctx->stream_id, ctx->sensor->name, debug_str, s_data->frame_seq_no,
@@ -3412,8 +3423,7 @@ static void mtk_cam_seamless_switch_work(struct work_struct *work)
 	fmt.which = V4L2_SUBDEV_FORMAT_ACTIVE;
 	fmt.pad = PAD_SINK;
 	fmt.format = s_data->seninf_fmt.format;
-	ret = v4l2_subdev_call(ctx->pipe->res_config.seninf,
-			       pad, set_fmt, NULL, &fmt);
+	ret = mtk_cam_subdev_set_fmt(ctx->pipe->res_config.seninf, &fmt);
 	dev_dbg(cam->dev,
 		"%s:ctx(%d):sd(%s):%s:seq(%d): apply seninf fmt, pad:%d set format w/h/code %d/%d/0x%x\n",
 		__func__, ctx->stream_id, ctx->pipe->res_config.seninf->name,
@@ -3426,8 +3436,7 @@ static void mtk_cam_seamless_switch_work(struct work_struct *work)
 	fmt.which = V4L2_SUBDEV_FORMAT_ACTIVE;
 	fmt.pad = PAD_SRC_RAW0;
 	fmt.format = s_data->seninf_fmt.format;
-	ret = v4l2_subdev_call(ctx->pipe->res_config.seninf,
-			       pad, set_fmt, NULL, &fmt);
+	ret = mtk_cam_subdev_set_fmt(ctx->pipe->res_config.seninf, &fmt);
 	dev_dbg(cam->dev,
 		"%s:ctx(%d):sd(%s):%s:seq(%d): apply seninf fmt, pad:%d set format w/h/code %d/%d/0x%x\n",
 		__func__, ctx->stream_id, ctx->pipe->res_config.seninf->name,

@@ -2,6 +2,7 @@
 //
 // Copyright (c) 2019 MediaTek Inc.
 
+#include <linux/version.h>
 #include <linux/clk.h>
 #include <linux/component.h>
 #include <linux/interrupt.h>
@@ -427,6 +428,9 @@ mtk_subdev_ioctl_get_state(struct v4l2_subdev *sd, struct v4l2_subdev_fh *subdev
 }
 
 static int mtk_camsv_set_fmt(struct v4l2_subdev *sd,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+			  const struct v4l2_subdev_client_info *ci,
+#endif
 			  struct v4l2_subdev_state *state,
 			  struct v4l2_subdev_format *fmt)
 {
@@ -489,7 +493,11 @@ static int mtk_camsv_ext_set_fmt(struct v4l2_ctrl *ctrl)
 	if (state)
 		v4l2_subdev_lock_state(state);
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+	mtk_camsv_set_fmt(sd, NULL, state, fmt);
+#else
 	mtk_camsv_set_fmt(sd, state, fmt);
+#endif
 
 	if (state)
 		v4l2_subdev_unlock_state(state);
