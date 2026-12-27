@@ -516,30 +516,12 @@ MTK_WCN_BOOL wmt_dev_is_file_exist(PUINT8 pFileName)
 }
 
 static ULONG count_last_access_sdio;
-static ULONG count_last_access_btif;
-static ULONG count_last_access_uart;
 static ULONG jiffies_last_poll;
 
 static INT32 wmt_dev_tra_sdio_update(VOID)
 {
 	count_last_access_sdio += 1;
 	/* WMT_INFO_FUNC("jiffies_last_access_sdio: jiffies = %ul\n", jiffies); */
-
-	return 0;
-}
-
-extern INT32 wmt_dev_tra_bitf_update(VOID)
-{
-	count_last_access_btif += 1;
-	/* WMT_INFO_FUNC("jiffies_last_access_btif: jiffies = %ul\n", jiffies); */
-
-	return 0;
-}
-
-extern INT32 wmt_dev_tra_uart_update(VOID)
-{
-	count_last_access_uart += 1;
-	/* WMT_INFO_FUNC("jiffies_last_access_btif: jiffies = %ul\n", jiffies); */
 
 	return 0;
 }
