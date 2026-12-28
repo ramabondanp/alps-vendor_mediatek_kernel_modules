@@ -370,8 +370,7 @@ int mtk_ccd_put_fd(struct mtk_ccd *ccd,
 				dev_info(ccd_memory->dev,
 						 "%s user space signal exit to close fd already",
 						 __func__);
-			/* decrease file count */
-			dma_heap_buffer_free(buf->dbuf);
+			/* mtk_ccd_buf_put() drops the reference of the driver */
 			dev_dbg(ccd_memory->dev,
 					"put dma buf : %d, iova = %p, va = %p, fd = %d",
 					i, &mem_buff_data->iova, mem_buff_data->va, target_fd);
