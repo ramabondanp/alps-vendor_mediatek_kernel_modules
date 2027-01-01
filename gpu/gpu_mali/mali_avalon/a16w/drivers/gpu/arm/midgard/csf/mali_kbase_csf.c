@@ -1002,7 +1002,8 @@ int kbase_csf_queue_group_clear_faults(struct kbase_context *kctx,
 		if (likely(!kbase_is_region_invalid_or_free(region))) {
 			struct kbase_queue *queue = region->user_data;
 
-			queue->clear_faults = true;
+			if (queue)
+				queue->clear_faults = true;
 		} else {
 			dev_warn(kbdev->dev, "GPU queue %u without a valid command buffer region",
 				 i);
