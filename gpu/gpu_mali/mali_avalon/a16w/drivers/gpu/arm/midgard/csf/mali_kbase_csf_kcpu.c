@@ -2150,6 +2150,7 @@ static int kbase_kcpu_fence_signal_prepare(struct kbase_kcpu_command_queue *kcpu
 
 fail:
 	fput(sync_file->file);
+	put_unused_fd(fd);
 	kbase_fence_put(current_command->info.fence.fence);
 	current_command->info.fence.fence = NULL;
 
