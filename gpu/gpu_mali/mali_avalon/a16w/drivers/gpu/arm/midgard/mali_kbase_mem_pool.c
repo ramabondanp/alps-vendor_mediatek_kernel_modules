@@ -1047,14 +1047,14 @@ void kbase_mem_pool_free(struct kbase_mem_pool *pool, struct page *p, bool dirty
 {
 	pool_dbg(pool, "free()\n");
 
+	if (dirty)
+		kbase_mem_pool_sync_page(pool, p);
+
 	if (kbase_mem_pool_add_deferred_if_required(pool, p))
 		return;
 
 	if (!kbase_mem_pool_is_full(pool)) {
 		/* Add to our own pool */
-		if (dirty)
-			kbase_mem_pool_sync_page(pool, p);
-
 		kbase_mem_pool_add(pool, p);
 	} else {
 		/* Free page */
@@ -1071,15 +1071,15 @@ void kbase_mem_pool_free_locked(struct kbase_mem_pool *pool, struct page *p, boo
 
 	lockdep_assert_held(&pool->pool_lock);
 
+	if (dirty)
+		kbase_mem_pool_sync_page(pool, p);
+
 	/* For the locked variant, avoiding the expedited deferral page free */
 	if (kbase_mem_pool_add_deferred_if_required_locked_no_free(pool, p))
 		return;
 
 	if (!kbase_mem_pool_is_full(pool)) {
 		/* Add to our own pool */
-		if (dirty)
-			kbase_mem_pool_sync_page(pool, p);
-
 		kbase_mem_pool_add_locked(pool, p);
 	} else {
 		/* Free page */
