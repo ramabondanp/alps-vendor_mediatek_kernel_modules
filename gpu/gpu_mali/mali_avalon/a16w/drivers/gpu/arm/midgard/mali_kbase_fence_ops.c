@@ -21,6 +21,7 @@
 
 #include <linux/atomic.h>
 #include <linux/list.h>
+#include <linux/rcupdate.h>
 #include <mali_kbase_fence.h>
 #include <mali_kbase.h>
 
@@ -58,14 +59,24 @@ static void kbase_fence_fence_value_str(struct dma_fence *fence, char *str, int 
 		pr_err("Fail to encode fence seqno to string");
 }
 
-static void kbase_fence_release(struct dma_fence *fence)
+static void kbase_fence_free_rcu(struct rcu_head *rcu)
 {
-	struct kbase_kcpu_dma_fence *kcpu_fence = (struct kbase_kcpu_dma_fence *)fence;
+	struct kbase_kcpu_dma_fence *kcpu_fence =
+		container_of(rcu, struct kbase_kcpu_dma_fence, base.rcu);
+	struct module *module = kcpu_fence->module;
 
 	kbase_kcpu_dma_fence_meta_put(kcpu_fence->metadata);
-	if (likely(kcpu_fence->module))
-		module_put(kcpu_fence->module);
 	kfree(kcpu_fence);
+	if (likely(module))
+		module_put(module);
+}
+
+static void kbase_fence_release(struct dma_fence *fence)
+{
+	/* RCU readers may still use the fence and the timeline name which is
+	 * stored in the metadata. Drop both after a grace period.
+	 */
+	call_rcu(&fence->rcu, kbase_fence_free_rcu);
 }
 
 extern const struct dma_fence_ops kbase_fence_ops; /* silence checker warning */
