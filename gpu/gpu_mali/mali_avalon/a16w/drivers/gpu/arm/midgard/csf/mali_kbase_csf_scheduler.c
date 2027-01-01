@@ -2690,6 +2690,7 @@ static bool save_cs_wait_state(struct kbase_csf_fw_io *fw_io, u32 group_id,
 {
 	u32 stream_id = queue->csi_index;
 	u32 status;
+	u32 blocked_reason;
 	bool is_waiting = false;
 	u64 cmd_ptr;
 
@@ -2704,7 +2705,14 @@ static bool save_cs_wait_state(struct kbase_csf_fw_io *fw_io, u32 group_id,
 	KBASE_KTRACE_ADD_CSF_GRP_Q(fw_io->kbdev, QUEUE_SYNC_UPDATE_WAIT_STATUS, queue->group, queue,
 				   status);
 
-	if (CS_STATUS_WAIT_SYNC_WAIT_GET(status) || CS_STATUS_WAIT_SB_MASK_GET(status)) {
+	blocked_reason = CS_STATUS_BLOCKED_REASON_REASON_GET(kbase_csf_fw_io_stream_read(
+		fw_io, group_id, stream_id, CS_STATUS_BLOCKED_REASON));
+
+	/* SB_MASK can be undefined, so use BLOCKED_REASON to identify a
+	 * scoreboard-blocked stream.
+	 */
+	if (CS_STATUS_WAIT_SYNC_WAIT_GET(status) ||
+	    (blocked_reason == CS_STATUS_BLOCKED_ON_SB_WAIT)) {
 		queue->status_wait = status;
 		queue->sync_ptr = kbase_csf_fw_io_stream_read(fw_io, group_id, stream_id,
 							      CS_STATUS_WAIT_SYNC_POINTER_LO);
@@ -2716,9 +2724,7 @@ static bool save_cs_wait_state(struct kbase_csf_fw_io *fw_io, u32 group_id,
 
 		queue->sb_status = CS_STATUS_SCOREBOARDS_NONZERO_GET(kbase_csf_fw_io_stream_read(
 			fw_io, group_id, stream_id, CS_STATUS_SCOREBOARDS));
-		queue->blocked_reason = CS_STATUS_BLOCKED_REASON_REASON_GET(
-			kbase_csf_fw_io_stream_read(fw_io, group_id, stream_id,
-						    CS_STATUS_BLOCKED_REASON));
+		queue->blocked_reason = blocked_reason;
 
 		if ((queue->blocked_reason == CS_STATUS_BLOCKED_ON_SB_WAIT) ||
 		    !evaluate_sync_update(queue)) {
