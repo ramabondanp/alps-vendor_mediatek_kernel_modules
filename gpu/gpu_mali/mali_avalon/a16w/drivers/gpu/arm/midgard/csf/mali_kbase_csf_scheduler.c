@@ -104,6 +104,9 @@ static DEFINE_STATIC_KEY_TRUE(gpu_level_suspend_static_key);
 /* CSF scheduler time slice value */
 #define CSF_SCHEDULER_TIME_TICK_MS (100) /* 100 milliseconds */
 
+/* Maximum number of pending tock actions to process while holding the scheduler lock. */
+#define CSF_SCHEDULER_MAX_TOCK_ACTIONS_PER_LOCK (4)
+
 /* A GPU address space slot is reserved for MCU. */
 #define NUM_RESERVED_AS_SLOTS (1)
 
@@ -6648,6 +6651,8 @@ static bool can_skip_scheduling(struct kbase_device *kbdev)
 static void schedule_on_tock(struct kbase_device *kbdev)
 {
 	struct kbase_csf_scheduler *const scheduler = &kbdev->csf.scheduler;
+	unsigned int action_count = 0;
+	bool reschedule_tock = false;
 	int err;
 
 	err = kbase_reset_gpu_try_prevent(kbdev);
@@ -6670,8 +6675,16 @@ static void schedule_on_tock(struct kbase_device *kbdev)
 
 	/* Undertaking schedule action steps */
 	KBASE_KTRACE_ADD(kbdev, SCHEDULER_TOCK_START, NULL, 0u);
-	while (atomic_cmpxchg(&scheduler->pending_tock_work, true, false) == true)
+	while (atomic_cmpxchg(&scheduler->pending_tock_work, true, false)) {
 		schedule_actions(kbdev, false);
+		if (++action_count >= CSF_SCHEDULER_MAX_TOCK_ACTIONS_PER_LOCK) {
+			/* A tock may be queued right after this check, so
+			 * always signal the thread again.
+			 */
+			reschedule_tock = true;
+			break;
+		}
+	}
 
 	/* Record time information on a non-skipped tock */
 	scheduler->last_schedule = jiffies;
@@ -6682,6 +6695,9 @@ static void schedule_on_tock(struct kbase_device *kbdev)
 		enqueue_gpu_idle_work(scheduler);
 	mutex_unlock(&scheduler->lock);
 	kbase_reset_gpu_allow(kbdev);
+
+	if (reschedule_tock)
+		complete(&scheduler->kthread_signal);
 
 	KBASE_KTRACE_ADD(kbdev, SCHEDULER_TOCK_END, NULL, 0u);
 	return;
