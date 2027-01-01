@@ -213,6 +213,8 @@ static int mtk_cam_vb2_buf_prepare(struct vb2_buffer *vb)
 	if (vb2_plane_size(vb, 0) < size) {
 		dev_info(vb->vb2_queue->dev, "plane size is too small:%lu<%u\n",
 			vb2_plane_size(vb, 0), size);
+		/* vb2_set_plane_payload() warns if the payload exceeds the plane */
+		size = vb2_plane_size(vb, 0);
 		/* return -EINVAL; */
 	}
 
